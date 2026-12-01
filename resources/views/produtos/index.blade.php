@@ -1,3 +1,7 @@
+@if (session('msg'))
+    <p>{{ session('msg') }}</p>
+@endif
+
 <h1>Produtos</h1>
 
 <table>
@@ -13,7 +17,7 @@
         @forelse ($produtos as $produto)
         <tr>
             <td>{{ $produto->nome }}</td>
-            <td>{{ $produto->descricao} }</td>
+            <td>{{ $produto->descricao }}</td>
             <td>{{ $produto->preco }}</td>
             <td>{{ $produto->quantidade }}</td>
         </tr>
