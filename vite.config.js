@@ -17,6 +17,10 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // Em dev o CSS vem do Vite (:5173); repassa /imgs pro Laravel (:8000), onde fica public/
+        proxy: {
+            '/imgs': 'http://localhost:8000',
+        },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },
