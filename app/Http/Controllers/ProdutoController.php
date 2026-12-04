@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Produto;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ProdutoController extends Controller
 {
@@ -61,8 +62,23 @@ class ProdutoController extends Controller
         //Redireciona para lista e tambem uma mensagem falando que foi criado com sucesso
         return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
     }
-    public function edit($id)
+    public function update(Request $request, $id)
     {
-        return view('produtos.edit');
+        $request->validate([
+            'nome' => 'required|string|max:255',
+            'preco' => 'required|numeric|min:0',
+            'quantidade' => 'required|integer|min:0',
+            'descricao' => 'nullable|string'
+        ]);
+
+        $produto = Produto::findOrFail($request->$id); //Procura o produto pelo ID e se nao achar retorna uma pagina de erro
+
+        $produto->nome = $request->input('nome');
+        $produto->descricao = $request->input('descricao');
+        $produto->preco = $request->input('preco');
+        $produto->quantidade = $request->input('quantidade');
+        $produto->save();
+
+        return redirect('/produtos')->with('msg', 'Produto atualizado!');
     }
 }
