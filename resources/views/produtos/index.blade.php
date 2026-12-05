@@ -44,43 +44,55 @@
             </ul>
         </nav>
 
-        <form method="GET" action="/produtos" class="mt-4 flex flex-col gap-4 border-t border-gray-200 pt-4 dark:border-gray-800">
+        <!-- Filtros -->
+        <form method="GET" action="/produtos" class="mt-6 flex flex-col gap-5 border-t border-gray-200 pt-5 dark:border-gray-800">
 
-            <div class="flex flex-col gap-1">
-                <label for="busca" class="text-xs text-gray-500 dark:text-gray-400">Buscar</label>
-                <input type="search" id="busca" name="busca" value="{{ request('busca') }}" placeholder="Teclado mecânico"
-                    class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:focus:ring-blue-900">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-medium">Filtros</h2>
+                <a href="/produtos" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Limpar</a>
             </div>
 
-            <fieldset class="flex flex-col gap-2">
-                <legend class="mb-1 text-xs text-gray-500 dark:text-gray-400">Situação do estoque</legend>
+            <!-- Buscar por nome -->
+            <div class="flex flex-col gap-1">
+                <label for="busca" class="text-xs text-gray-500 dark:text-gray-400">Buscar</label>
+                <input type="search" id="busca" name="busca" value="{{ request('busca') }}" placeholder="Ex: Teclado"
+                    class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900">
+            </div>
 
-                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" name="situacao[]" value="em_estoque" class="size-4 accent-blue-600"
+            <!-- Situação do estoque -->
+            <div class="flex flex-col gap-2">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Situação do estoque</p>
+
+                <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
+                    <input type="checkbox" name="situacao[]" value="em_estoque" class="accent-green-600"
                         @checked(in_array('em_estoque', request('situacao', [])))>
                     Em estoque
                 </label>
 
-                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" name="situacao[]" value="baixo" class="size-4 accent-blue-600"
+                <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
+                    <input type="checkbox" name="situacao[]" value="baixo" class="accent-yellow-500"
                         @checked(in_array('baixo', request('situacao', [])))>
                     Estoque baixo
                 </label>
 
-                <label class="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" name="situacao[]" value="esgotado" class="size-4 accent-blue-600"
+                <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
+                    <input type="checkbox" name="situacao[]" value="esgotado" class="accent-red-600"
                         @checked(in_array('esgotado', request('situacao', [])))>
                     Esgotado
                 </label>
-            </fieldset>
-
-            <div class="flex flex-col gap-1">
-                <label for="preco_max" class="text-xs text-gray-500 dark:text-gray-400">Preço máximo</label>
-                <input type="range" id="preco_max" name="preco_max" min="0" max="5000" step="50"
-                    value="{{ request('preco_max', 5000) }}" class="accent-blue-600">
-                <span class="text-xs text-gray-600 dark:text-gray-400">até R$ {{ number_format(request('preco_max', 5000), 0, ',', '.') }}</span>
             </div>
 
+            <!-- Preço máximo -->
+            <div class="flex flex-col gap-1">
+                <div class="flex justify-between">
+                    <label for="preco_max" class="text-xs text-gray-500 dark:text-gray-400">Preço máximo</label>
+                    <span id="valor_preco" class="text-sm">R$ {{ number_format(request('preco_max', 5000), 0, ',', '.') }}</span>
+                </div>
+                <input type="range" id="preco_max" name="preco_max" min="0" max="5000" step="50"
+                    value="{{ request('preco_max', 5000) }}" class="accent-blue-600">
+            </div>
+
+            <!-- Ordenar -->
             <div class="flex flex-col gap-1">
                 <label for="ordem" class="text-xs text-gray-500 dark:text-gray-400">Ordenar por</label>
                 <select id="ordem" name="ordem"
@@ -92,7 +104,7 @@
             </div>
 
             <button type="submit"
-                class="rounded-md bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200">
+                class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">
                 Filtrar
             </button>
         </form>
@@ -147,6 +159,14 @@
         document.getElementById('botao-tema').addEventListener('click', () => {
             const escuro = document.documentElement.classList.toggle('dark');
             localStorage.setItem('tema', escuro ? 'escuro' : 'claro');
+        });
+
+        // Mostra o preço enquanto arrasta a barra
+        const precoMax = document.getElementById('preco_max');
+        const valorPreco = document.getElementById('valor_preco');
+
+        precoMax.addEventListener('input', () => {
+            valorPreco.textContent = 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
         });
     </script>
 </body>
