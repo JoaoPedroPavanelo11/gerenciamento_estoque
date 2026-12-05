@@ -8,10 +8,36 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class ProdutoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
 
-        $produtos = Produto::all();
+        $query = Produto::query();
+        if($request->filled('busca')){
+            $query->where('nome', 'like', '%' .$request->input('busca'). '%');
+        }
+
+        $situacao = $request->input('situacao', []);
+        //Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
+        $query->where(function ($q) use ($situacao) {
+
+            if(in_array('esgotado', $situacao)){
+                $q->orWhere('quantidade', 0);
+            }
+
+            if(in_array('em_estoque', $situacao)){
+                $q->orWhere('quantidade', '>=', 10);
+            }
+
+            if(in_array('baixo', $situacao)){
+                $q->orWhere('quantidade', [1, 9]);
+            }
+        });
+          
+        if($request->filled('preco_max')){
+            $query->where('preco', '<=', $request->input('preco_max'));
+        }
+
+        $produtos = $query->get();
 
         return view('produtos.index', compact('produtos'));
 
