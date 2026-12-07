@@ -149,7 +149,7 @@
 
         <!-- Mensagem de sucesso -->
         @if (session('msg'))
-            <p class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
+            <p id="mensagem-sucesso" class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 transition-opacity duration-700 dark:bg-green-950 dark:text-green-300">
                 {{ session('msg') }}
             </p>
         @endif
@@ -207,6 +207,16 @@
         precoMax.addEventListener('input', () => {
             valorPreco.textContent = 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
         });
+
+        // Mensagem de sucesso some sozinha depois de 10 segundos
+        const mensagemSucesso = document.getElementById('mensagem-sucesso');
+
+        if (mensagemSucesso) {
+            setTimeout(() => {
+                mensagemSucesso.classList.add('opacity-0'); // começa a sumir (efeito de fade)
+                setTimeout(() => mensagemSucesso.remove(), 700); // tira da tela quando o fade termina
+            }, 10000);
+        }
 
         // Copia a chave de acesso (o botao so existe na tela do proprio usuario)
         const copiarChave = document.getElementById('copiar-chave');
