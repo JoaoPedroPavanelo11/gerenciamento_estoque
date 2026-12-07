@@ -149,7 +149,7 @@
 
         <!-- Mensagem de sucesso -->
         @if (session('msg'))
-            <p class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-300">
+            <p id="mensagem-sucesso" class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 transition-opacity duration-700 dark:bg-green-950 dark:text-green-300">
                 {{ session('msg') }}
             </p>
         @endif
@@ -182,6 +182,14 @@
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">{{ $produto->quantidade }} un.</span>
                     </div>
+
+                    {{-- So o dono do estoque pode editar. Quem entrou com a chave de acesso nao ve o botão --}}
+                    @if ($ehDono)
+                        <a href="/produtos/{{ $produto->id }}/edit"
+                            class="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                            Editar
+                        </a>
+                    @endif
                 </article>
             @empty
                 <p class="col-span-full text-sm text-gray-500 dark:text-gray-400">Nenhum produto cadastrado.</p>
@@ -199,6 +207,16 @@
         precoMax.addEventListener('input', () => {
             valorPreco.textContent = 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
         });
+
+        // Mensagem de sucesso some sozinha depois de 10 segundos
+        const mensagemSucesso = document.getElementById('mensagem-sucesso');
+
+        if (mensagemSucesso) {
+            setTimeout(() => {
+                mensagemSucesso.classList.add('opacity-0'); // começa a sumir (efeito de fade)
+                setTimeout(() => mensagemSucesso.remove(), 700); // tira da tela quando o fade termina
+            }, 10000);
+        }
 
         // Copia a chave de acesso (o botao so existe na tela do proprio usuario)
         const copiarChave = document.getElementById('copiar-chave');

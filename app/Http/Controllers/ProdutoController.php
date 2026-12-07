@@ -69,11 +69,54 @@ class ProdutoController extends Controller
 
     public function store(Request $request)
     {
+        $validated = $this->validarProduto($request);
+
+        //Cria o produto ja ligado ao usuario logado (ele vira o dono do produto)
+        //So entram os campos que passaram pela validação
+        $produto = $request->user()->produtos()->create($validated);
+
+        //Os dois botoes do formulario mandam o campo "acao" com valores diferentes
+        if ($request->input('acao') === 'salvar_e_novo') {
+            //Volta para o formulario limpo, para cadastrar o proximo
+            return redirect('/produtos/create')
+                ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
+        }
+
+        //Botao "Salvar" (ou Enter): volta para a lista
+        return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
+    }
+
+    // Abre o formulario de edição ja preenchido com os dados atuais do produto
+    public function edit(Request $request, int $id)
+    {
+        //Procura o produto pelo ID, mas so entre os produtos do usuario logado
+        //Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
+        $produto = $request->user()->produtos()->findOrFail($id);
+
+        return view('produtos.edit', compact('produto'));
+    }
+
+    public function update(Request $request, int $id)
+    {
+        //Busca antes de validar: se o produto nao for do usuario, nem chega a validar
+        $produto = $request->user()->produtos()->findOrFail($id);
+
+        $validated = $this->validarProduto($request);
+
+        //So chega aqui se tudo passou na validação.
+        //Se der erro, o Laravel volta para o formulario e o produto continua como estava no banco
+        $produto->update($validated);
+
+        return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi alterado com sucesso!");
+    }
+
+    // Regras usadas no cadastro (store) e na edição (update), assim as duas ficam sempre iguais
+    private function validarProduto(Request $request): array
+    {
         //O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
         $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
 
-        //Validação para pegar os dados do formulario
-        $validated = $request->validate(
+        return $request->validate(
             [
                 'nome' => 'required|string|max:255',
                 'preco' => 'required|numeric|min:0',
@@ -94,44 +137,6 @@ class ProdutoController extends Controller
                 'quantidade.min' => 'A quantidade não pode ser negativa.',
             ]
         );
-
-        //Cria o produto ja ligado ao usuario logado (ele vira o dono do produto)
-        //So entram os campos que passaram pela validação
-        $produto = $request->user()->produtos()->create($validated);
-
-        //Os dois botoes do formulario mandam o campo "acao" com valores diferentes
-        if ($request->input('acao') === 'salvar_e_novo') {
-            //Volta para o formulario limpo, para cadastrar o proximo
-            return redirect('/produtos/create')
-                ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
-        }
-
-        //Botao "Salvar" (ou Enter): volta para a lista
-        return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
-    }
-
-    public function update(Request $request, $id)
-    {
-        $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
-
-        $request->validate([
-            'nome' => 'required|string|max:255',
-            'preco' => 'required|numeric|min:0',
-            'quantidade' => 'required|integer|min:0',
-            'descricao' => 'nullable|string'
-        ]);
-
-        //Procura o produto pelo ID, mas so entre os produtos do usuario logado
-        //Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
-        $produto = $request->user()->produtos()->findOrFail($id);
-
-        $produto->nome = $request->input('nome');
-        $produto->descricao = $request->input('descricao');
-        $produto->preco = $request->input('preco');
-        $produto->quantidade = $request->input('quantidade');
-        $produto->save();
-
-        return redirect('/produtos')->with('msg', 'Produto atualizado!');
     }
 
     // Monta a tela de produtos de um dono (o proprio usuario ou outra empresa)
