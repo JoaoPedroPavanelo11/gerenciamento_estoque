@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Support\Facades\Route;
 
@@ -7,7 +8,25 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/produtos', [ProdutoController::class, 'index']);
-Route::get('/produtos/create', [ProdutoController::class, 'create']);
-Route::post('/produtos', [ProdutoController::class, 'store']);
-Route::put('/produtos/{post}', [ProdutoController::class, 'update']);
+// So quem NAO esta logado acessa login e cadastro
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'login'])->name('login');
+    Route::post('/login', [AuthController::class, 'entrar'])->middleware('throttle:5,1');
+    Route::get('/cadastro', [AuthController::class, 'cadastro']);
+    Route::post('/cadastro', [AuthController::class, 'cadastrar']);
+});
+
+// Daqui para baixo precisa estar logado
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'sair']);
+
+    Route::get('/produtos', [ProdutoController::class, 'index']);
+    Route::get('/produtos/create', [ProdutoController::class, 'create']);
+    Route::post('/produtos', [ProdutoController::class, 'store']);
+    Route::put('/produtos/{id}', [ProdutoController::class, 'update']);
+
+    // Estoque de outras empresas (precisa da chave de acesso)
+    Route::post('/empresas/acessar', [ProdutoController::class, 'acessar'])->middleware('throttle:10,1');
+    Route::get('/empresas/{usuario}/produtos', [ProdutoController::class, 'empresa']);
+    Route::post('/chave-acesso/trocar', [ProdutoController::class, 'trocarChave']);
+});

@@ -12,7 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Quem nao esta logado vai para o login, quem ja esta logado nao precisa ver o login de novo
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo('/produtos');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
