@@ -135,7 +135,10 @@ class ProdutoController extends Controller
         $query = $dono->produtos();
 
         if($request->filled('busca')){
-            $query->where('nome', 'like', '%' .$request->input('busca'). '%');
+            // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
+            // (no PostgreSQL o LIKE diferencia maiuscula de minuscula)
+            $busca = mb_strtolower($request->input('busca'));
+            $query->whereRaw('LOWER(nome) LIKE ?', ['%' . $busca . '%']);
         }
 
         $situacao = $request->input('situacao', []);
@@ -147,17 +150,24 @@ class ProdutoController extends Controller
             }
 
             if(in_array('em_estoque', $situacao)){
-                $q->orWhere('quantidade', '>=', 10);
+                $q->orWhere('quantidade', '>=', Produto::ESTOQUE_MINIMO);
             }
 
             if(in_array('baixo', $situacao)){
-                $q->orWhere('quantidade', [1, 9]);
+                $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
             }
         });
 
         if($request->filled('preco_max')){
             $query->where('preco', '<=', $request->input('preco_max'));
         }
+
+        // Ordenação escolhida no select "Ordenar por" (padrao: mais recentes)
+        match ($request->input('ordem')) {
+            'menor_preco' => $query->orderBy('preco'),
+            'nome' => $query->orderBy('nome'),
+            default => $query->latest(),
+        };
 
         $produtos = $query->get();
 

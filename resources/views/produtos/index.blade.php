@@ -212,7 +212,21 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($produtos as $produto)
                 <article class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-                    <h3 class="font-medium">{{ $produto->nome }}</h3>
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 class="font-medium">{{ $produto->nome }}</h3>
+
+                        {{-- Tag de situação do estoque --}}
+                        @switch($produto->situacao())
+                            @case('esgotado')
+                                <span class="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/40 dark:text-red-300">Esgotado</span>
+                                @break
+                            @case('baixo')
+                                <span class="shrink-0 rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">Estoque baixo</span>
+                                @break
+                            @default
+                                <span class="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">Em estoque</span>
+                        @endswitch
+                    </div>
 
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produto->descricao }}</p>
 

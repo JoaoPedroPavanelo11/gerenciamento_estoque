@@ -16,8 +16,25 @@ class Produto extends Model
         'quantidade',
     ];
 
+    // Abaixo desse numero o estoque é considerado baixo
+    public const ESTOQUE_MINIMO = 10;
+
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class);
+    }
+
+    // Situacao do produto pela quantidade: 'esgotado' (0), 'baixo' (1 a 9) ou 'em_estoque' (10 ou mais)
+    public function situacao(): string
+    {
+        if ($this->quantidade <= 0) {
+            return 'esgotado';
+        }
+
+        if ($this->quantidade < self::ESTOQUE_MINIMO) {
+            return 'baixo';
+        }
+
+        return 'em_estoque';
     }
 }
