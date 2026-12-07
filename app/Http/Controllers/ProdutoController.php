@@ -69,6 +69,9 @@ class ProdutoController extends Controller
 
     public function store(Request $request)
     {
+        //O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
+        $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
+
         //Validação para pegar os dados do formulario
         $validated = $request->validate(
             [
@@ -79,36 +82,38 @@ class ProdutoController extends Controller
             ],
             [
                 //Isso aqui é para as mensagens de erro do formulario terem uma especificação
-                'nome.required' => 'O campo deve ter um nome!',
-                'preco.required' => 'Deve informar um preço!',
-                'quantidade.required' => 'Deve informar uma quantidade!',
+                'nome.required' => 'Informe o nome do produto.',
+                'nome.max' => 'O nome pode ter no máximo 255 caracteres.',
 
-                'nome.max' => 'The nome field must not be greater than 255 characters.',
-                'preco.numeric' => 'The preco field must be a number.',
-                'preco.min' => 'Preço minimo maior que 0!',
-                'quantidade.integer' => 'The quantidade field must be a integer.',
-                'quantidade.min' => 'The quantidade field must be at least 0.'
+                'preco.required' => 'Informe o preço.',
+                'preco.numeric' => 'O preço precisa ser um valor válido (ex: 10,50).',
+                'preco.min' => 'O preço não pode ser negativo.',
+
+                'quantidade.required' => 'Informe a quantidade.',
+                'quantidade.integer' => 'A quantidade precisa ser um número inteiro.',
+                'quantidade.min' => 'A quantidade não pode ser negativa.',
             ]
         );
 
         //Cria o produto ja ligado ao usuario logado (ele vira o dono do produto)
-        $produtos = new Produto();
+        //So entram os campos que passaram pela validação
+        $produto = $request->user()->produtos()->create($validated);
 
-        //Pega todos os dados do formulario e passa para salvar no model
-        $produtos->nome = $request->input('nome');
-        $produtos->descricao = $request->input('descricao');
-        $produtos->preco = $request->input('preco');
-        $produtos->quantidade = $request->input('quantidade');
+        //Os dois botoes do formulario mandam o campo "acao" com valores diferentes
+        if ($request->input('acao') === 'salvar_e_novo') {
+            //Volta para o formulario limpo, para cadastrar o proximo
+            return redirect('/produtos/create')
+                ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
+        }
 
-        //Salva tudo
-        $request->user()->produtos()->save($produtos);
-
-        //Redireciona para lista e tambem uma mensagem falando que foi criado com sucesso
+        //Botao "Salvar" (ou Enter): volta para a lista
         return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
     }
 
     public function update(Request $request, $id)
     {
+        $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
+
         $request->validate([
             'nome' => 'required|string|max:255',
             'preco' => 'required|numeric|min:0',
@@ -179,6 +184,28 @@ class ProdutoController extends Controller
         return view('produtos.index', compact('produtos', 'dono', 'ehDono', 'empresasLiberadas'));
 
         // compact('produtos') pega a variavel $produtos e envia para view
+    }
+
+    // Converte o preço do formato brasileiro para o formato do banco
+    //   "1.500,90" -> "1500.90"   "10,5" -> "10.5"   "1.500" -> "1500"   "10" -> "10"
+    // Se vier algo que nao é numero, devolve como veio e a validação (numeric) acusa o erro
+    private function precoParaNumero(mixed $valor): mixed
+    {
+        if (! is_string($valor)) {
+            return $valor;
+        }
+
+        $valor = str_replace(['R$', ' '], '', $valor);
+
+        if (str_contains($valor, ',')) {
+            // Tem virgula: os pontos sao de milhar e a virgula separa os centavos
+            $valor = str_replace(['.', ','], ['', '.'], $valor);
+        } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $valor)) {
+            // So pontos de milhar, sem centavos (ex: 1.500)
+            $valor = str_replace('.', '', $valor);
+        }
+
+        return $valor;
     }
 
     private function temAcesso(Request $request, Usuario $empresa): bool
