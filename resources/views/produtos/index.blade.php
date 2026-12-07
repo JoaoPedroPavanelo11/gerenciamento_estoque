@@ -182,6 +182,14 @@
                         </span>
                         <span class="text-xs text-gray-500 dark:text-gray-400">{{ $produto->quantidade }} un.</span>
                     </div>
+
+                    {{-- So o dono do estoque pode editar. Quem entrou com a chave de acesso nao ve o botão --}}
+                    @if ($ehDono)
+                        <a href="/produtos/{{ $produto->id }}/edit"
+                            class="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                            Editar
+                        </a>
+                    @endif
                 </article>
             @empty
                 <p class="col-span-full text-sm text-gray-500 dark:text-gray-400">Nenhum produto cadastrado.</p>
