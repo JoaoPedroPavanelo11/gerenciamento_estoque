@@ -20,7 +20,20 @@
         <div class="mx-4 mt-4 sticky top-4 z-50">
             <nav class="flex justify-between items-center backdrop-blur-md px-10 py-3 rounded-full border shadow-lg shadow-black/5">
                 <a href="/" class="font-semibold hover:bg-blue-500 hover:-translate-y-0.5 transition rounded-full px-3">Gerenciador de Estoque</a>
-                <a href="/produtos" class="text-white font-medium hover:bg-green-700 hover:-translate-y-0.5 transition rounded-full px-3">Produtos</a>
+                <div class="flex items-center gap-4">
+                    <a href="/produtos" class="text-white font-medium hover:bg-green-700 hover:-translate-y-0.5 transition rounded-full px-3">Produtos</a>
+
+                    @auth
+                        <!-- Logado: mostra o nome e o botao de sair -->
+                        <span class="text-sm text-white/80">{{ auth()->user()->nome }}</span>
+                        <form action="/logout" method="POST">
+                            @csrf
+                            <button type="submit" class="text-sm text-white font-medium border border-white/60 hover:bg-white/20 transition rounded-full px-4 py-1">Sair</button>
+                        </form>
+                    @else
+                        <a href="/login" class="bg-blue-600 text-white font-medium hover:bg-blue-700 hover:-translate-y-0.5 transition rounded-full px-5 py-1">Entrar</a>
+                    @endauth
+                </div>
             </nav>
         </div>
     </header>
@@ -34,6 +47,9 @@
                 Faça todo o gerenciamento rapido e organizado
             </p>
             <a href="/produtos/create" class="inline-block mt-4 bg-green-600 text-white px-10 py-2 rounded-full px-3">Cadastre um Produto</a>
+            @guest
+                <a href="/login" class="inline-block mt-4 ml-2 border border-blue-600 text-blue-600 hover:bg-blue-600 hover:text-white transition px-8 py-2 rounded-full">Entrar na minha conta</a>
+            @endguest
         </section>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">

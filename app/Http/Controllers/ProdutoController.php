@@ -4,44 +4,62 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Produto;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use App\Models\Usuario;
 
 class ProdutoController extends Controller
 {
+    // Estoque do proprio usuario logado
     public function index(Request $request)
     {
+        return $this->listar($request, $request->user(), true);
+    }
 
-        $query = Produto::query();
-        if($request->filled('busca')){
-            $query->where('nome', 'like', '%' .$request->input('busca'). '%');
+    // Estoque de outro usuario (outra empresa), so abre com a chave de acesso
+    public function empresa(Request $request, Usuario $usuario)
+    {
+        if ($usuario->id === $request->user()->id) {
+            return redirect('/produtos');
         }
 
-        $situacao = $request->input('situacao', []);
-        //Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
-        $query->where(function ($q) use ($situacao) {
-
-            if(in_array('esgotado', $situacao)){
-                $q->orWhere('quantidade', 0);
-            }
-
-            if(in_array('em_estoque', $situacao)){
-                $q->orWhere('quantidade', '>=', 10);
-            }
-
-            if(in_array('baixo', $situacao)){
-                $q->orWhere('quantidade', [1, 9]);
-            }
-        });
-          
-        if($request->filled('preco_max')){
-            $query->where('preco', '<=', $request->input('preco_max'));
+        if (! $this->temAcesso($request, $usuario)) {
+            return redirect('/produtos')
+                ->withErrors(['chave' => 'Você precisa da chave de acesso para ver esse estoque.']);
         }
 
-        $produtos = $query->get();
+        return $this->listar($request, $usuario, false);
+    }
 
-        return view('produtos.index', compact('produtos'));
+    // Recebe a chave digitada e libera o estoque do dono dela
+    public function acessar(Request $request)
+    {
+        $request->validate(
+            ['chave' => 'required|string'],
+            ['chave.required' => 'Digite a chave de acesso.']
+        );
 
-        // compact('produtos') pega a variavel $produtos e envia para view
+        $chave = strtoupper(trim($request->input('chave')));
+        $dono = Usuario::where('chave_acesso', $chave)->first();
+
+        if (! $dono) {
+            return back()->withErrors(['chave' => 'Chave de acesso inválida.']);
+        }
+
+        if ($dono->id === $request->user()->id) {
+            return redirect('/produtos')->withErrors(['chave' => 'Essa é a sua própria chave.']);
+        }
+
+        // Guarda na sessão a chave usada. Se o dono trocar a chave, o acesso cai sozinho
+        $request->session()->put("acessos.{$dono->id}", $chave);
+
+        return redirect("/empresas/{$dono->id}/produtos");
+    }
+
+    // O dono gera uma chave nova, quem tinha a antiga perde o acesso
+    public function trocarChave(Request $request)
+    {
+        $request->user()->trocarChaveAcesso();
+
+        return redirect('/produtos')->with('msg', 'Chave de acesso trocada. A chave antiga não funciona mais.');
     }
 
     public function create()
@@ -73,7 +91,7 @@ class ProdutoController extends Controller
             ]
         );
 
-        //Cria um model produtos
+        //Cria o produto ja ligado ao usuario logado (ele vira o dono do produto)
         $produtos = new Produto();
 
         //Pega todos os dados do formulario e passa para salvar no model
@@ -83,11 +101,12 @@ class ProdutoController extends Controller
         $produtos->quantidade = $request->input('quantidade');
 
         //Salva tudo
-        $produtos->save();
+        $request->user()->produtos()->save($produtos);
 
         //Redireciona para lista e tambem uma mensagem falando que foi criado com sucesso
         return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
     }
+
     public function update(Request $request, $id)
     {
         $request->validate([
@@ -97,7 +116,9 @@ class ProdutoController extends Controller
             'descricao' => 'nullable|string'
         ]);
 
-        $produto = Produto::findOrFail($request->$id); //Procura o produto pelo ID e se nao achar retorna uma pagina de erro
+        //Procura o produto pelo ID, mas so entre os produtos do usuario logado
+        //Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
+        $produto = $request->user()->produtos()->findOrFail($id);
 
         $produto->nome = $request->input('nome');
         $produto->descricao = $request->input('descricao');
@@ -106,5 +127,54 @@ class ProdutoController extends Controller
         $produto->save();
 
         return redirect('/produtos')->with('msg', 'Produto atualizado!');
+    }
+
+    // Monta a tela de produtos de um dono (o proprio usuario ou outra empresa)
+    private function listar(Request $request, Usuario $dono, bool $ehDono)
+    {
+        $query = $dono->produtos();
+
+        if($request->filled('busca')){
+            $query->where('nome', 'like', '%' .$request->input('busca'). '%');
+        }
+
+        $situacao = $request->input('situacao', []);
+        //Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
+        $query->where(function ($q) use ($situacao) {
+
+            if(in_array('esgotado', $situacao)){
+                $q->orWhere('quantidade', 0);
+            }
+
+            if(in_array('em_estoque', $situacao)){
+                $q->orWhere('quantidade', '>=', 10);
+            }
+
+            if(in_array('baixo', $situacao)){
+                $q->orWhere('quantidade', [1, 9]);
+            }
+        });
+
+        if($request->filled('preco_max')){
+            $query->where('preco', '<=', $request->input('preco_max'));
+        }
+
+        $produtos = $query->get();
+
+        // Empresas que o usuario ja desbloqueou nessa sessão (com a chave ainda valida)
+        $empresasLiberadas = Usuario::whereIn('id', array_keys($request->session()->get('acessos', [])))
+            ->get()
+            ->filter(fn (Usuario $empresa) => $this->temAcesso($request, $empresa));
+
+        return view('produtos.index', compact('produtos', 'dono', 'ehDono', 'empresasLiberadas'));
+
+        // compact('produtos') pega a variavel $produtos e envia para view
+    }
+
+    private function temAcesso(Request $request, Usuario $empresa): bool
+    {
+        $chave = $request->session()->get("acessos.{$empresa->id}");
+
+        return is_string($chave) && hash_equals((string) $empresa->chave_acesso, $chave);
     }
 }

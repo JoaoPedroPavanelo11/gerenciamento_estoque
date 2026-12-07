@@ -44,12 +44,44 @@
             </ul>
         </nav>
 
+        <!-- Outras empresas: quem tem a chave consegue ver o estoque de outro usuario -->
+        <div class="mt-6 flex flex-col gap-3 border-t border-gray-200 pt-5 dark:border-gray-800">
+            <h2 class="text-sm font-medium">Outras empresas</h2>
+
+            @if ($empresasLiberadas->isNotEmpty())
+                <ul class="flex flex-col gap-1">
+                    @foreach ($empresasLiberadas as $empresa)
+                        <li>
+                            <a href="/empresas/{{ $empresa->id }}/produtos"
+                                class="block truncate rounded-md px-3 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-800 @if ($empresa->id === $dono->id) bg-gray-100 dark:bg-gray-800 @endif">
+                                {{ $empresa->nome }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            <form method="POST" action="/empresas/acessar" class="flex flex-col gap-1">
+                @csrf
+                <label for="chave" class="text-xs text-gray-500 dark:text-gray-400">Chave de acesso</label>
+                <div class="flex gap-2">
+                    <input type="text" id="chave" name="chave" placeholder="XXXXX-XXXXX" autocomplete="off" maxlength="11"
+                        class="w-full min-w-0 rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm uppercase focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900">
+                    <button type="submit"
+                        class="rounded-md bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Abrir</button>
+                </div>
+                @error('chave')
+                    <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                @enderror
+            </form>
+        </div>
+
         <!-- Filtros -->
-        <form method="GET" action="/produtos" class="mt-6 flex flex-col gap-5 border-t border-gray-200 pt-5 dark:border-gray-800">
+        <form method="GET" action="{{ url()->current() }}" class="mt-6 flex flex-col gap-5 border-t border-gray-200 pt-5 dark:border-gray-800">
 
             <div class="flex items-center justify-between">
                 <h2 class="text-sm font-medium">Filtros</h2>
-                <a href="/produtos" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Limpar</a>
+                <a href="{{ url()->current() }}" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Limpar</a>
             </div>
 
             <!-- Buscar por nome -->
@@ -108,6 +140,19 @@
                 Filtrar
             </button>
         </form>
+
+        <!-- Usuario logado -->
+        <div class="mt-6 flex items-center justify-between gap-2 border-t border-gray-200 pt-5 dark:border-gray-800">
+            <div class="min-w-0">
+                <p class="truncate text-sm font-medium">{{ auth()->user()->nome }}</p>
+                <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ auth()->user()->email }}</p>
+            </div>
+            <form action="/logout" method="POST">
+                @csrf
+                <button type="submit"
+                    class="rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">Sair</button>
+            </form>
+        </div>
     </aside>
 
     <main class="p-6">
@@ -115,15 +160,46 @@
         <!-- Cabeçalho -->
         <div class="mb-6 flex items-center justify-between">
             <div>
-                <h2 class="text-xl font-medium">Produtos</h2>
+                @if ($ehDono)
+                    <h2 class="text-xl font-medium">Meus produtos</h2>
+                @else
+                    <h2 class="flex items-center gap-2 text-xl font-medium">
+                        Estoque de {{ $dono->nome }}
+                        <span class="rounded-full border border-gray-300 px-2 py-0.5 text-xs font-normal text-gray-500 dark:border-gray-700 dark:text-gray-400">somente leitura</span>
+                    </h2>
+                @endif
                 <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produtos->count() }} produtos cadastrados</p>
             </div>
 
-            <a href="/produtos/create"
-                class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200">
-                + Novo produto
-            </a>
+            @if ($ehDono)
+                <a href="/produtos/create"
+                    class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200">
+                    + Novo produto
+                </a>
+            @else
+                <a href="/produtos"
+                    class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                    Voltar para o meu estoque
+                </a>
+            @endif
         </div>
+
+        <!-- Chave de acesso do dono: ele passa essa chave para quem pode ver o estoque -->
+        @if ($ehDono)
+            <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-900">
+                <p class="text-sm text-gray-500 dark:text-gray-400">Sua chave de acesso</p>
+                <code id="minha-chave" class="font-mono text-sm font-medium tracking-wider">{{ auth()->user()->chave_acesso }}</code>
+                <button type="button" id="copiar-chave" class="text-xs text-blue-600 hover:underline dark:text-blue-400">Copiar</button>
+
+                <form action="/chave-acesso/trocar" method="POST" class="ml-auto"
+                    onsubmit="return confirm('Quem usa a chave atual vai perder o acesso. Trocar mesmo assim?')">
+                    @csrf
+                    <button type="submit" class="text-xs text-gray-500 hover:text-red-600 hover:underline dark:text-gray-400">Gerar chave nova</button>
+                </form>
+
+                <p class="basis-full text-xs text-gray-500 dark:text-gray-400">Só quem tiver essa chave consegue ver os seus produtos. Ninguém consegue editar.</p>
+            </div>
+        @endif
 
         <!-- Mensagem de sucesso -->
         @if (session('msg'))
@@ -168,6 +244,17 @@
         precoMax.addEventListener('input', () => {
             valorPreco.textContent = 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
         });
+
+        // Copia a chave de acesso (o botao so existe na tela do proprio usuario)
+        const copiarChave = document.getElementById('copiar-chave');
+
+        if (copiarChave) {
+            copiarChave.addEventListener('click', async () => {
+                await navigator.clipboard.writeText(document.getElementById('minha-chave').textContent.trim());
+                copiarChave.textContent = 'Copiado';
+                setTimeout(() => copiarChave.textContent = 'Copiar', 1500);
+            });
+        }
     </script>
 </body>
 
