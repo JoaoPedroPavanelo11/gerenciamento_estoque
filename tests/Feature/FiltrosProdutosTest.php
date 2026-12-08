@@ -65,6 +65,48 @@ class FiltrosProdutosTest extends TestCase
             ->assertSeeInOrder(['Arroz', 'Banana', 'Cafe', 'Feijao']);
     }
 
+    public function test_sem_filtro_mostra_produtos_acima_de_5000(): void
+    {
+        $this->criarProduto('Notebook', preco: 6000, quantidade: 5);
+
+        $this->actingAs($this->usuario)->get('/produtos')
+            ->assertOk()
+            ->assertSee('Notebook')
+            ->assertSee('Banana');
+    }
+
+    public function test_slider_no_final_nao_esconde_produtos_caros(): void
+    {
+        $this->criarProduto('Notebook', preco: 6012.90, quantidade: 5);
+
+        // O slider vai ate o mais caro (arredondado para 6050). No final dele = sem limite
+        $this->actingAs($this->usuario)->get('/produtos?busca=note&preco_max=6050&ordem=recentes')
+            ->assertOk()
+            ->assertSee('max="6050"', false)
+            ->assertSee('Sem limite')
+            ->assertSee('Notebook');
+    }
+
+    public function test_filtro_preco_max_mostra_ate_o_valor_do_menor_para_o_maior(): void
+    {
+        $this->criarProduto('Notebook', preco: 6000, quantidade: 5);
+
+        // O formulario manda ordem=recentes por padrao; filtrando preço vira menor preço
+        $this->actingAs($this->usuario)->get('/produtos?preco_max=20&ordem=recentes')
+            ->assertOk()
+            ->assertSeeInOrder(['Banana', 'Feijao', 'Cafe'])
+            ->assertDontSee('Arroz')
+            ->assertDontSee('Notebook');
+    }
+
+    public function test_preco_max_invalido_e_ignorado(): void
+    {
+        $this->actingAs($this->usuario)->get('/produtos?preco_max=abc')
+            ->assertOk()
+            ->assertSee('Arroz')
+            ->assertSee('Banana');
+    }
+
     public function test_situacao_do_produto_pela_quantidade(): void
     {
         $this->assertSame('esgotado', (new Produto(['quantidade' => 0]))->situacao());

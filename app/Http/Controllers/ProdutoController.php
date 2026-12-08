@@ -168,12 +168,26 @@ class ProdutoController extends Controller
             }
         });
 
-        if($request->filled('preco_max')){
-            $query->where('preco', '<=', $request->input('preco_max'));
+        // O slider de preço vai de 0 até o produto mais caro desse estoque.
+        // Slider no final = "sem limite": so filtra quando o valor escolhido fica ABAIXO do teto.
+        // (antes o slider parava em 5000 e escondia os produtos mais caros mesmo sem mexer nele)
+        $precoTeto = $this->precoTeto($dono);
+        $precoMax = $request->input('preco_max');
+        $filtrandoPreco = is_numeric($precoMax) && $precoMax < $precoTeto;
+
+        if ($filtrandoPreco) {
+            $query->where('preco', '<=', $precoMax);
         }
 
-        // Ordenação escolhida no select "Ordenar por" (padrao: mais recentes)
-        match ($request->input('ordem')) {
+        // Ordenação escolhida no select "Ordenar por" (padrao: mais recentes).
+        // Filtrando por preço, o padrao passa a ser do menor para o maior preço.
+        $ordem = $request->input('ordem', 'recentes');
+
+        if ($filtrandoPreco && $ordem === 'recentes') {
+            $ordem = 'menor_preco';
+        }
+
+        match ($ordem) {
             'menor_preco' => $query->orderBy('preco'),
             'nome' => $query->orderBy('nome'),
             default => $query->latest(),
@@ -186,7 +200,12 @@ class ProdutoController extends Controller
             ->get()
             ->filter(fn (Usuario $empresa) => $this->temAcesso($request, $empresa));
 
-        return view('produtos.index', compact('produtos', 'dono', 'ehDono', 'empresasLiberadas'));
+        // Posição do slider na tela: o valor filtrado, ou o final dele (sem limite)
+        $precoSlider = $filtrandoPreco ? $precoMax : $precoTeto;
+
+        return view('produtos.index', compact(
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem'
+        ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
     }
@@ -211,6 +230,15 @@ class ProdutoController extends Controller
         }
 
         return $valor;
+    }
+
+    // Final do slider de preço: o produto mais caro do estoque, arredondado para cima
+    // de 50 em 50 (o passo do slider). Ex: 6.012,90 -> 6.050. Estoque vazio -> 50.
+    private function precoTeto(Usuario $dono): int
+    {
+        $maisCaro = (float) $dono->produtos()->max('preco');
+
+        return max(50, (int) ceil($maisCaro / 50) * 50);
     }
 
     private function temAcesso(Request $request, Usuario $empresa): bool

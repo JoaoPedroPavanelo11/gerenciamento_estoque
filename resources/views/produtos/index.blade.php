@@ -77,10 +77,17 @@
             <div class="flex flex-col gap-1">
                 <div class="flex justify-between">
                     <label for="preco_max" class="text-xs text-gray-500 dark:text-gray-400">Preço máximo</label>
-                    <span id="valor_preco" class="text-sm">R$ {{ number_format(request('preco_max', 5000), 0, ',', '.') }}</span>
+                    <!-- Slider no final = sem limite de preço (mostra todos os produtos) -->
+                    <span id="valor_preco" class="text-sm">
+                        @if ($precoSlider < $precoTeto)
+                            R$ {{ number_format($precoSlider, 0, ',', '.') }}
+                        @else
+                            Sem limite
+                        @endif
+                    </span>
                 </div>
-                <input type="range" id="preco_max" name="preco_max" min="0" max="5000" step="50"
-                    value="{{ request('preco_max', 5000) }}" class="accent-blue-600">
+                <input type="range" id="preco_max" name="preco_max" min="0" max="{{ $precoTeto }}" step="50"
+                    value="{{ $precoSlider }}" class="accent-blue-600">
             </div>
 
             <!-- Ordenar -->
@@ -88,9 +95,9 @@
                 <label for="ordem" class="text-xs text-gray-500 dark:text-gray-400">Ordenar por</label>
                 <select id="ordem" name="ordem"
                     class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900">
-                    <option value="recentes" @selected(request('ordem') === 'recentes')>Mais recentes</option>
-                    <option value="menor_preco" @selected(request('ordem') === 'menor_preco')>Menor preço</option>
-                    <option value="nome" @selected(request('ordem') === 'nome')>Nome A–Z</option>
+                    <option value="recentes" @selected($ordem === 'recentes')>Mais recentes</option>
+                    <option value="menor_preco" @selected($ordem === 'menor_preco')>Menor preço</option>
+                    <option value="nome" @selected($ordem === 'nome')>Nome A–Z</option>
                 </select>
             </div>
 
@@ -204,8 +211,11 @@
         const precoMax = document.getElementById('preco_max');
         const valorPreco = document.getElementById('valor_preco');
 
+        // No final da barra nao tem limite: aparecem todos os produtos
         precoMax.addEventListener('input', () => {
-            valorPreco.textContent = 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
+            valorPreco.textContent = Number(precoMax.value) >= Number(precoMax.max)
+                ? 'Sem limite'
+                : 'R$ ' + Number(precoMax.value).toLocaleString('pt-BR');
         });
 
         // Mensagem de sucesso some sozinha depois de 10 segundos
