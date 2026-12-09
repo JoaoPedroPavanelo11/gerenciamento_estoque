@@ -40,6 +40,12 @@ class Usuario extends Authenticatable
         return $this->hasMany(Produto::class);
     }
 
+    // Historico de cadastro, edição e exclusão dos produtos desse usuario
+    public function historicoProdutos(): HasMany
+    {
+        return $this->hasMany(HistoricoProduto::class);
+    }
+
     // Gera uma chave no formato ABCDE-FGH23 (sem 0, O, 1 e I para ninguem confundir na hora de digitar)
     public static function gerarChaveAcesso(): string
     {
