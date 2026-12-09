@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     // whereNumber: so aceita ID numerico (/produtos/abc/edit vira 404 em vez de erro)
     Route::get('/produtos/{id}/edit', [ProdutoController::class, 'edit'])->whereNumber('id');
     Route::put('/produtos/{id}', [ProdutoController::class, 'update'])->whereNumber('id');
+    Route::delete('/produtos/{id}', [ProdutoController::class, 'destroy'])->whereNumber('id');
 
     // Estoque de outras empresas (precisa da chave de acesso)
     Route::post('/empresas/acessar', [ProdutoController::class, 'acessar'])->middleware('throttle:10,1');

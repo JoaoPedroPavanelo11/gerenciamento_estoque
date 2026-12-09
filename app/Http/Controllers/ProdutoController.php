@@ -110,6 +110,19 @@ class ProdutoController extends Controller
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi alterado com sucesso!");
     }
 
+    // Exclui o produto de vez. A confirmação ("Sim, excluir") acontece antes, no aviso da tela
+    public function destroy(Request $request, int $id)
+    {
+        //Mesma regra do edit/update: so acha o produto se ele for do usuario logado
+        //Produto de outro usuario (ou que nao existe) retorna 404 e nada é apagado
+        $produto = $request->user()->produtos()->findOrFail($id);
+
+        $produto->delete();
+
+        //O objeto continua na memoria depois do delete, então ainda da para usar o nome na mensagem
+        return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
+    }
+
     // Regras usadas no cadastro (store) e na edição (update), assim as duas ficam sempre iguais
     private function validarProduto(Request $request): array
     {

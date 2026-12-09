@@ -190,18 +190,63 @@
                         <span class="text-xs text-gray-500 dark:text-gray-400">{{ $produto->quantidade }} un.</span>
                     </div>
 
-                    {{-- So o dono do estoque pode editar. Quem entrou com a chave de acesso nao ve o botão --}}
+                    {{-- So o dono do estoque pode editar e excluir. Quem entrou com a chave de acesso nao ve os botões --}}
                     @if ($ehDono)
-                        <a href="/produtos/{{ $produto->id }}/edit"
-                            class="mt-2 rounded-md border border-gray-300 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
-                            Editar
-                        </a>
+                        <div class="mt-2 flex gap-2">
+                            <a href="/produtos/{{ $produto->id }}/edit"
+                                class="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                                Editar
+                            </a>
+
+                            {{-- Lixeira: fica vermelha com o mouse em cima. O clique so abre o aviso de confirmação --}}
+                            <button type="button" title="Excluir produto" aria-label="Excluir {{ $produto->nome }}"
+                                data-excluir-url="/produtos/{{ $produto->id }}" data-excluir-nome="{{ $produto->nome }}"
+                                class="botao-excluir rounded-md border border-gray-300 px-2 text-gray-500 transition-colors hover:border-red-600 hover:bg-red-50 hover:text-red-600 dark:border-gray-700 dark:text-gray-400 dark:hover:border-red-500 dark:hover:bg-red-950 dark:hover:text-red-400">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-4">
+                                    <path d="M3 6h18" />
+                                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6" />
+                                    <path d="M14 11v6" />
+                                </svg>
+                            </button>
+                        </div>
                     @endif
                 </article>
             @empty
                 <p class="col-span-full text-sm text-gray-500 dark:text-gray-400">Nenhum produto cadastrado.</p>
             @endforelse
         </div>
+
+        {{-- Aviso de confirmação da exclusão. Fica escondido e so abre quando clica numa lixeira.
+             Um aviso so serve para todos os cards: o JS troca o nome e o endereço do produto clicado --}}
+        @if ($ehDono)
+            <dialog id="modal-excluir"
+                class="m-auto w-full max-w-sm rounded-xl border border-gray-200 bg-white text-gray-900 backdrop:bg-black/60 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">
+                {{-- O espaçamento fica nessa div (e nao no dialog) para o clique "fora da caixa" funcionar certinho --}}
+                <div class="p-6">
+                    <h3 class="text-lg font-medium">Excluir produto?</h3>
+                    <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                        Você está prestes a excluir <strong id="modal-excluir-nome" class="text-gray-900 dark:text-gray-100"></strong>
+                        permanentemente. Essa ação não pode ser desfeita. Deseja continuar?
+                    </p>
+
+                    <form id="form-excluir" method="POST" class="mt-6 flex justify-end gap-2">
+                        @csrf
+                        @method('DELETE')
+                        <button type="button" id="cancelar-excluir"
+                            class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                            Cancelar
+                        </button>
+                        <button type="submit"
+                            class="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700">
+                            Sim, excluir
+                        </button>
+                    </form>
+                </div>
+            </dialog>
+        @endif
 
 @endsection
 
@@ -236,6 +281,32 @@
                 await navigator.clipboard.writeText(document.getElementById('minha-chave').textContent.trim());
                 copiarChave.textContent = 'Copiado';
                 setTimeout(() => copiarChave.textContent = 'Copiar', 1500);
+            });
+        }
+
+        // Exclusão: a lixeira so abre o aviso. O produto so é apagado se clicar em "Sim, excluir"
+        const modalExcluir = document.getElementById('modal-excluir');
+
+        if (modalExcluir) {
+            const formExcluir = document.getElementById('form-excluir');
+            const nomeExcluir = document.getElementById('modal-excluir-nome');
+
+            document.querySelectorAll('.botao-excluir').forEach((botao) => {
+                botao.addEventListener('click', () => {
+                    formExcluir.action = botao.dataset.excluirUrl;     // ex: /produtos/7
+                    nomeExcluir.textContent = botao.dataset.excluirNome; // textContent: nome entra como texto, nunca como HTML
+                    modalExcluir.showModal();
+                });
+            });
+
+            // "Cancelar" fecha sem apagar nada (a tecla Esc também fecha, isso o <dialog> ja faz sozinho)
+            document.getElementById('cancelar-excluir').addEventListener('click', () => modalExcluir.close());
+
+            // Clicar no fundo escuro, fora da caixa, também cancela
+            modalExcluir.addEventListener('click', (evento) => {
+                if (evento.target === modalExcluir) {
+                    modalExcluir.close();
+                }
             });
         }
     </script>
