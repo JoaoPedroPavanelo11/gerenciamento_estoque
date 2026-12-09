@@ -48,6 +48,13 @@
                         'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos/create'),
                     ])>Criar Produtos</a>
                 </li>
+
+                <li>
+                    <a href="/produtos/historico" @class([
+                        'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
+                        'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos/historico'),
+                    ])>Histórico</a>
+                </li>
             </ul>
         </nav>
 

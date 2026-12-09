@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Observers\ProdutoObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+// Todo cadastro, edição e exclusão de produto passa pelo ProdutoObserver, que grava o historico
+#[ObservedBy(ProdutoObserver::class)]
 class Produto extends Model
 {
     protected $table = 'produtos';
@@ -15,6 +19,16 @@ class Produto extends Model
         'preco',
         'quantidade',
     ];
+
+    // Com os casts o Laravel compara os valores certinho na edição:
+    // "39" e "39.00" sao o mesmo preço, então nao aparecem como mudança no historico
+    protected function casts(): array
+    {
+        return [
+            'preco' => 'decimal:2',
+            'quantidade' => 'integer',
+        ];
+    }
 
     // Abaixo desse numero o estoque é considerado baixo
     public const ESTOQUE_MINIMO = 10;

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HistoricoController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/produtos', [ProdutoController::class, 'index']);
     Route::get('/produtos/create', [ProdutoController::class, 'create']);
+    // Historico do proprio estoque (so o dono ve, quem entra pela chave nao tem acesso)
+    Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
     // whereNumber: so aceita ID numerico (/produtos/abc/edit vira 404 em vez de erro)
     Route::get('/produtos/{id}/edit', [ProdutoController::class, 'edit'])->whereNumber('id');
