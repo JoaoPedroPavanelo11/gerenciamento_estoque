@@ -6,6 +6,7 @@ use App\Observers\ProdutoObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // Todo cadastro, edição e exclusão de produto passa pelo ProdutoObserver, que grava o historico
 #[ObservedBy(ProdutoObserver::class)]
@@ -27,6 +28,7 @@ class Produto extends Model
         return [
             'preco' => 'decimal:2',
             'quantidade' => 'integer',
+            'custo_medio' => 'decimal:4',
         ];
     }
 
@@ -36,6 +38,11 @@ class Produto extends Model
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(Usuario::class);
+    }
+
+    public function movimentacoes(): HasMany
+    {
+        return $this->hasMany(Movimentacao::class);
     }
 
     // Situacao do produto pela quantidade: 'esgotado' (0), 'baixo' (1 a 9) ou 'em_estoque' (10 ou mais)
