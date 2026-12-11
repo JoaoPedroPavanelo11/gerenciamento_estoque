@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HistoricoController;
 use App\Http\Controllers\ProdutoController;
+use App\Http\Controllers\RelatorioController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -26,6 +27,13 @@ Route::middleware('auth')->group(function () {
     // Historico do proprio estoque (so o dono ve, quem entra pela chave nao tem acesso)
     Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
+
+    Route::get('/produtos/relatorio', [RelatorioController::class, 'index']);
+    Route::post('/produtos/relatorio/pdf', [RelatorioController::class, 'gerar']);
+    Route::delete('/produtos/relatorio', [RelatorioController::class, 'limpar']);
+    Route::post('/produtos/relatorio/{id}', [RelatorioController::class, 'adicionar'])->whereNumber('id');
+    Route::delete('/produtos/relatorio/{id}', [RelatorioController::class, 'remover'])->whereNumber('id');
+
     // whereNumber: so aceita ID numerico (/produtos/abc/edit vira 404 em vez de erro)
     Route::get('/produtos/{id}/edit', [ProdutoController::class, 'edit'])->whereNumber('id');
     Route::put('/produtos/{id}', [ProdutoController::class, 'update'])->whereNumber('id');
