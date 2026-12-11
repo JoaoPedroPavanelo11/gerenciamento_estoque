@@ -5,165 +5,165 @@
     <meta charset="UTF-8">
     <title>{{ $titulo }}</title>
     <style>
-        @page { margin: 36px 40px 70px; }
+        @page { margin: 44px 56px 60px; }
 
         body {
             margin: 0;
             font-family: 'DejaVu Sans', sans-serif;
-            font-size: 11px;
-            color: #1f2937;
-        }
-
-        .faixa {
-            margin: -36px -40px 0;
-            background: #15803d;
-            color: #ffffff;
-            padding: 28px 40px 24px;
-        }
-
-        .faixa h1 {
-            margin: 0 0 6px;
-            font-size: 22px;
-        }
-
-        .faixa .emissao {
-            font-size: 11px;
-            color: #dcfce7;
-        }
-
-        .conteudo { padding-top: 24px; }
-
-        .cliente {
-            margin-bottom: 18px;
-            font-size: 12px;
-        }
-
-        .cliente strong { color: #15803d; }
-
-        .resumo { width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 22px; }
-
-        .resumo .espaco { width: 12px; }
-
-        .resumo .cartao {
-            width: 50%;
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-radius: 8px;
-            padding: 12px 16px;
-        }
-
-        .resumo .rotulo {
             font-size: 10px;
-            color: #4b5563;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
+            line-height: 1.45;
+            color: #2b2b2b;
         }
 
-        .resumo .valor {
-            font-size: 22px;
-            font-weight: bold;
-            color: #15803d;
+        .serif { font-family: 'DejaVu Serif', serif; }
+
+        .cabecalho { width: 100%; border-collapse: collapse; }
+
+        .cabecalho td { vertical-align: bottom; padding: 0; }
+
+        .empresa {
+            font-size: 20px;
+            color: #1c3d2e;
         }
+
+        .documento {
+            margin-top: 2px;
+            font-size: 10px;
+            color: #7a7a7a;
+        }
+
+        .dados { text-align: right; font-size: 9.5px; color: #5c5c5c; }
+
+        .dados strong { color: #2b2b2b; font-weight: normal; }
+
+        .linha-grossa { height: 2px; background: #1c3d2e; margin: 14px 0 0; }
+
+        .linha-fina { height: 1px; background: #1c3d2e; margin: 2px 0 18px; }
+
+        .destinatario { margin-bottom: 14px; font-size: 9.5px; color: #7a7a7a; }
+
+        .destinatario .nome { font-size: 13px; color: #2b2b2b; }
 
         .lista { width: 100%; border-collapse: collapse; }
 
+        .lista tr { page-break-inside: avoid; }
+
         .lista th {
-            background: #1f2937;
-            color: #ffffff;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 9px 14px;
+            font-size: 9px;
+            font-weight: normal;
+            color: #7a7a7a;
             text-align: left;
+            padding: 0 0 6px;
+            border-bottom: 1px solid #2b2b2b;
         }
 
         .lista td {
-            padding: 11px 14px;
-            border-bottom: 1px solid #e5e7eb;
-            font-size: 12px;
+            padding: 3px 0;
+            border-bottom: 1px solid #e4e2dc;
+            font-size: 10px;
+            line-height: 1.35;
         }
 
-        .lista tr:nth-child(even) td { background: #f9fafb; }
+        .lista .item { width: 34px; color: #a3a3a3; }
 
-        .lista .num { width: 30px; color: #9ca3af; }
+        .lista .qtd { width: 110px; text-align: right; }
 
-        .lista .qtd { width: 120px; text-align: right; }
+        .lista .unidade { color: #8a8a8a; font-size: 9px; }
 
-        .lista .qtd strong { font-size: 14px; color: #111827; }
+        .lista tfoot td {
+            border-bottom: none;
+            border-top: 1px solid #2b2b2b;
+            padding-top: 8px;
+            font-size: 10px;
+        }
+
+        .lista tfoot .total { font-size: 13px; color: #1c3d2e; }
 
         .observacao {
-            margin-top: 22px;
-            padding: 12px 14px;
-            background: #fefce8;
-            border-left: 3px solid #eab308;
-            font-size: 11px;
+            margin-top: 28px;
+            font-size: 9.5px;
+            color: #5c5c5c;
         }
+
+        .observacao .rotulo { font-size: 9px; color: #7a7a7a; margin-bottom: 3px; }
 
         .rodape {
             position: fixed;
-            bottom: -50px;
+            bottom: -36px;
             left: 0;
             right: 0;
-            padding-top: 12px;
-            border-top: 1px solid #e5e7eb;
-            font-size: 9px;
-            color: #6b7280;
+            font-size: 8px;
+            color: #9a9a9a;
         }
+
     </style>
 </head>
 
 <body>
-    <div class="faixa">
-        <h1>{{ $titulo }}</h1>
-        <div class="emissao">Emitido em {{ $emissao }}</div>
-    </div>
-
     <div class="rodape">
-        {{ $empresa }} &middot; Quantidades conferidas em {{ $emissao }}
+        {{ $empresa }} &middot; {{ $titulo }} &middot; {{ $emissao->format('d/m/Y H:i') }}
     </div>
 
-    <div class="conteudo">
-        @if ($cliente)
-            <div class="cliente">Preparado para: <strong>{{ $cliente }}</strong></div>
-        @endif
+    <table class="cabecalho">
+        <tr>
+            <td>
+                <div class="empresa serif">{{ $empresa }}</div>
+                <div class="documento">{{ $titulo }}</div>
+            </td>
+            <td class="dados">
+                Emitido em <strong>{{ $emissao->translatedFormat('j \d\e F \d\e Y') }}</strong>, às {{ $emissao->format('H:i') }}<br>
+                <strong>{{ $totalProdutos }}</strong> {{ $totalProdutos === 1 ? 'produto' : 'produtos' }}
+                &middot;
+                <strong>{{ number_format($totalUnidades, 0, ',', '.') }}</strong> {{ $totalUnidades === 1 ? 'unidade' : 'unidades' }}
+            </td>
+        </tr>
+    </table>
 
-        <table class="resumo">
+    <div class="linha-grossa"></div>
+    <div class="linha-fina"></div>
+
+    @if ($cliente)
+        <div class="destinatario">Preparado para <span class="nome serif">{{ $cliente }}</span></div>
+    @endif
+
+    <table class="lista">
+        <thead>
             <tr>
-                <td class="cartao">
-                    <div class="rotulo">Total de produtos</div>
-                    <div class="valor">{{ $totalProdutos }}</div>
-                </td>
-                <td class="espaco"></td>
-                <td class="cartao">
-                    <div class="rotulo">Total de unidades</div>
-                    <div class="valor">{{ number_format($totalUnidades, 0, ',', '.') }}</div>
+                <th class="item">Item</th>
+                <th>Produto</th>
+                <th class="qtd">Em estoque</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($produtos as $produto)
+                <tr>
+                    <td class="item">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</td>
+                    <td>{{ $produto->nome }}</td>
+                    <td class="qtd">
+                        {{ number_format($produto->quantidade, 0, ',', '.') }}
+                        <span class="unidade">{{ $produto->quantidade === 1 ? 'unidade' : 'unidades' }}</span>
+                    </td>
+                </tr>
+            @endforeach
+        </tbody>
+        <tfoot>
+            <tr>
+                <td></td>
+                <td>Total &middot; {{ $totalProdutos }} {{ $totalProdutos === 1 ? 'produto' : 'produtos' }}</td>
+                <td class="qtd">
+                    <span class="total serif">{{ number_format($totalUnidades, 0, ',', '.') }}</span>
+                    <span class="unidade">{{ $totalUnidades === 1 ? 'unidade' : 'unidades' }}</span>
                 </td>
             </tr>
-        </table>
+        </tfoot>
+    </table>
 
-        <table class="lista">
-            <thead>
-                <tr>
-                    <th class="num">#</th>
-                    <th>Produto</th>
-                    <th class="qtd">Quantidade</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach ($produtos as $produto)
-                    <tr>
-                        <td class="num">{{ $loop->iteration }}</td>
-                        <td>{{ $produto->nome }}</td>
-                        <td class="qtd"><strong>{{ number_format($produto->quantidade, 0, ',', '.') }}</strong> un.</td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-
-        @if ($observacao)
-            <div class="observacao">{!! nl2br(e($observacao)) !!}</div>
-        @endif
-    </div>
+    @if ($observacao)
+        <div class="observacao">
+            <div class="rotulo">Observação</div>
+            {!! nl2br(e($observacao)) !!}
+        </div>
+    @endif
 </body>
 
 </html>
