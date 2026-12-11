@@ -199,6 +199,10 @@
                     {{-- So o dono do estoque pode editar e excluir. Quem entrou com a chave de acesso nao ve os botões --}}
                     @if ($ehDono)
                         <div class="mt-2 flex gap-2">
+                            <a href="/produtos/{{ $produto->id }}/movimentacoes"
+                                class="flex-1 rounded-md bg-blue-600 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide text-white hover:bg-blue-700">
+                                Movimentar
+                            </a>
                             <a href="/produtos/{{ $produto->id }}/edit"
                                 class="flex-1 rounded-md border border-gray-300 px-3 py-1.5 text-center text-xs font-medium uppercase tracking-wide hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
                                 Editar

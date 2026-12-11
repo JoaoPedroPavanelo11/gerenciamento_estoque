@@ -50,14 +50,14 @@ class HistoricoProdutoTest extends TestCase
         $cimento = $this->criarCimento();
 
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => '42,50', 'quantidade' => 15]);
+            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 40kg', 'preco' => '42,50']);
 
         $registro = $this->ultimoRegistro();
 
         $this->assertSame('editado', $registro->acao);
         $this->assertSame($cimento->id, $registro->produto_id);
-        $this->assertSame(['preco' => '39.00', 'quantidade' => 5], $registro->antes);
-        $this->assertSame(['preco' => '42.50', 'quantidade' => 15], $registro->depois);
+        $this->assertSame(['descricao' => 'Saco 50kg', 'preco' => '39.00'], $registro->antes);
+        $this->assertSame(['descricao' => 'Saco 40kg', 'preco' => '42.50'], $registro->depois);
     }
 
     public function test_salvar_edicao_sem_mudar_nada_nao_gera_registro(): void
@@ -65,7 +65,7 @@ class HistoricoProdutoTest extends TestCase
         $cimento = $this->criarCimento();
 
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => '39,00', 'quantidade' => 5]);
+            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => '39,00']);
 
         $this->assertSame(0, HistoricoProduto::where('acao', 'editado')->count());
     }

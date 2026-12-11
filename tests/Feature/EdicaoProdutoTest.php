@@ -51,17 +51,26 @@ class EdicaoProdutoTest extends TestCase
             'id' => $this->cimento->id,
             'nome' => 'Cimento CP-II',
             'preco' => 42.50,
-            'quantidade' => 15,
         ]);
+    }
+
+    public function test_edicao_nao_muda_a_quantidade(): void
+    {
+        // Mesmo que alguém mande a quantidade na mão, o estoque so muda pela movimentação
+        $this->actingAs($this->usuario)
+            ->put("/produtos/{$this->cimento->id}", ['nome' => 'Cimento', 'preco' => '39', 'quantidade' => 500]);
+
+        $this->assertSame(0, $this->cimento->fresh()->quantidade);
+        $this->assertSame(0, $this->cimento->movimentacoes()->count());
     }
 
     public function test_dados_invalidos_nao_alteram_o_produto(): void
     {
         $this->actingAs($this->usuario)
             ->from("/produtos/{$this->cimento->id}/edit")
-            ->put("/produtos/{$this->cimento->id}", ['nome' => '', 'preco' => '-1', 'quantidade' => 'abc'])
+            ->put("/produtos/{$this->cimento->id}", ['nome' => '', 'preco' => '-1'])
             ->assertRedirect("/produtos/{$this->cimento->id}/edit")
-            ->assertSessionHasErrors(['nome', 'preco', 'quantidade']);
+            ->assertSessionHasErrors(['nome', 'preco']);
 
         // O produto continua exatamente como estava
         $this->assertDatabaseHas('produtos', ['id' => $this->cimento->id, 'nome' => 'Cimento', 'preco' => 39, 'quantidade' => 0]);

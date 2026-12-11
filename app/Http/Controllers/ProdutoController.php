@@ -71,16 +71,13 @@ class ProdutoController extends Controller
 
     public function store(Request $request, MovimentacaoEstoque $movimentacao)
     {
-        $validated = $this->validarProduto($request);
+        $validated = $this->validarProduto($request, comQuantidade: true);
 
-        $quantidade = $validated['quantidade'];
-        unset($validated['quantidade']);
-
-        $produto = DB::transaction(function () use ($request, $validated, $quantidade, $movimentacao){
+        $produto = DB::transaction(function () use ($request, $validated, $movimentacao) {
             $produto = $request->user()->produtos()->create($validated);
 
-            if($quantidade > 0){
-                $movimentacao->entrada($produto, $quantidade, 'estoque_inicial');
+            if ($produto->quantidade > 0) {
+                $movimentacao->estoqueInicial($produto);
             }
 
             return $produto;
@@ -109,7 +106,8 @@ class ProdutoController extends Controller
         //Busca antes de validar: se o produto nao for do usuario, nem chega a validar
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        $validated = $this->validarProduto($request);
+        // A quantidade fica de fora: na edição o estoque so muda pela tela de movimentação
+        $validated = $this->validarProduto($request, comQuantidade: false);
 
         //So chega aqui se tudo passou na validação.
         //Se der erro, o Laravel volta para o formulario e o produto continua como estava no banco
@@ -131,19 +129,25 @@ class ProdutoController extends Controller
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
     }
 
-    // Regras usadas no cadastro (store) e na edição (update), assim as duas ficam sempre iguais
-    private function validarProduto(Request $request): array
+    // Regras usadas no cadastro (store) e na edição (update), assim as duas ficam sempre iguais.
+    // So o cadastro recebe quantidade (o estoque inicial)
+    private function validarProduto(Request $request, bool $comQuantidade): array
     {
         //O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
         $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
 
+        $regras = [
+            'nome' => 'required|string|max:255',
+            'preco' => 'required|numeric|min:0',
+            'descricao' => 'nullable|string',
+        ];
+
+        if ($comQuantidade) {
+            $regras['quantidade'] = 'required|integer|min:0';
+        }
+
         return $request->validate(
-            [
-                'nome' => 'required|string|max:255',
-                'preco' => 'required|numeric|min:0',
-                'descricao' => 'nullable|string',
-                'quantidade' => 'required|integer|min:0',
-            ],
+            $regras,
             [
                 //Isso aqui é para as mensagens de erro do formulario terem uma especificação
                 'nome.required' => 'Informe o nome do produto.',
@@ -229,28 +233,6 @@ class ProdutoController extends Controller
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
-    }
-
-    // Converte o preço do formato brasileiro para o formato do banco
-    //   "1.500,90" -> "1500.90"   "10,5" -> "10.5"   "1.500" -> "1500"   "10" -> "10"
-    // Se vier algo que nao é numero, devolve como veio e a validação (numeric) acusa o erro
-    private function precoParaNumero(mixed $valor): mixed
-    {
-        if (! is_string($valor)) {
-            return $valor;
-        }
-
-        $valor = str_replace(['R$', ' '], '', $valor);
-
-        if (str_contains($valor, ',')) {
-            // Tem virgula: os pontos sao de milhar e a virgula separa os centavos
-            $valor = str_replace(['.', ','], ['', '.'], $valor);
-        } elseif (preg_match('/^\d{1,3}(\.\d{3})+$/', $valor)) {
-            // So pontos de milhar, sem centavos (ex: 1.500)
-            $valor = str_replace('.', '', $valor);
-        }
-
-        return $valor;
     }
 
     // Final do slider de preço: o produto mais caro do estoque, arredondado para cima

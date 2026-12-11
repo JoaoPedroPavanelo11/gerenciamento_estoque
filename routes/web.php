@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HistoricoController;
+use App\Http\Controllers\MovimentacaoController;
 use App\Http\Controllers\ProdutoController;
 use App\Http\Controllers\RelatorioController;
 use Illuminate\Support\Facades\Route;
@@ -38,6 +39,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/produtos/{id}/edit', [ProdutoController::class, 'edit'])->whereNumber('id');
     Route::put('/produtos/{id}', [ProdutoController::class, 'update'])->whereNumber('id');
     Route::delete('/produtos/{id}', [ProdutoController::class, 'destroy'])->whereNumber('id');
+
+    // Entrada, saída e ajuste de estoque (so o dono do produto)
+    Route::get('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'index'])->whereNumber('id');
+    Route::post('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'store'])->whereNumber('id');
 
     // Estoque de outras empresas (precisa da chave de acesso)
     Route::post('/empresas/acessar', [ProdutoController::class, 'acessar'])->middleware('throttle:10,1');
