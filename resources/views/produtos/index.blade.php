@@ -125,10 +125,16 @@
             </div>
 
             @if ($ehDono)
-                <a href="/produtos/create"
-                    class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200">
-                    + Novo produto
-                </a>
+                <div class="flex gap-2">
+                    <a href="/produtos/relatorio"
+                        class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
+                        Gerar relatório
+                    </a>
+                    <a href="/produtos/create"
+                        class="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200">
+                        + Novo produto
+                    </a>
+                </div>
             @else
                 <a href="/produtos"
                     class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
