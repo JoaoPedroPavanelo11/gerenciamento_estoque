@@ -28,6 +28,14 @@ class Movimentacao extends Model
         'ajuste' => 'Ajuste de inventário',
     ];
 
+    // Motivos que o usuário escolhe na tela. "Ajuste" e "estoque inicial" o sistema gera sozinho
+    public static function motivosManuais(string $tipo): array
+    {
+        $motivos = $tipo === self::ENTRADA ? self::MOTIVOS_ENTRADA : self::MOTIVOS_SAIDA;
+
+        return array_diff_key($motivos, array_flip(['ajuste', 'estoque_inicial']));
+    }
+
     protected $fillable = [
         'produto_id',
         'produto_nome',
