@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\HistoricoProduto;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\PDF as DocumentoPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -94,14 +95,29 @@ class RelatorioController extends Controller
             'produtos' => $produtos,
             'totalProdutos' => $produtos->count(),
             'totalUnidades' => $produtos->sum('quantidade'),
-            'emissao' => $emissao->format('d/m/Y \à\s H:i'),
+            'emissao' => $emissao->locale('pt_BR'),
             'titulo' => $dados['titulo'] ?? 'Relatório de Estoque',
             'cliente' => $dados['cliente'] ?? null,
             'observacao' => $dados['observacao'] ?? null,
             'empresa' => $request->user()->nome,
         ])->setPaper('a4');
 
+        $this->numerarPaginas($pdf);
+
         return $pdf->download($nomeArquivo . '.pdf');
+    }
+
+    // "Página X de Y" no canto inferior direito. Só dá para saber o total de páginas depois de montar o PDF
+    private function numerarPaginas(DocumentoPdf $pdf): void
+    {
+        $pdf->render();
+
+        $canvas = $pdf->getCanvas();
+        $fonte = $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans');
+        $texto = 'Página {PAGE_NUM} de {PAGE_COUNT}';
+        $largura = $pdf->getDomPDF()->getFontMetrics()->getTextWidth('Página 0 de 0', $fonte, 6);
+
+        $canvas->page_text($canvas->get_width() - 42 - $largura, $canvas->get_height() - 26, $texto, $fonte, 6, [0.6, 0.6, 0.6]);
     }
 
     private function ids(Request $request): array
