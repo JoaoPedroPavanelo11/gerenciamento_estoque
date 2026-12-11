@@ -46,6 +46,11 @@ class Usuario extends Authenticatable
         return $this->hasMany(HistoricoProduto::class);
     }
 
+    public function movimentacoes(): HasMany
+    {
+        return $this->hasMany(Movimentacao::class);
+    }
+
     // Gera uma chave no formato ABCDE-FGH23 (sem 0, O, 1 e I para ninguem confundir na hora de digitar)
     public static function gerarChaveAcesso(): string
     {
