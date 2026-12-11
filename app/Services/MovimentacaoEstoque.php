@@ -27,6 +27,21 @@ class MovimentacaoEstoque
         });
     }
 
+    // O produto acabou de ser cadastrado já com a quantidade. Aqui só fica registrado de onde ela veio
+    // (saldo 0 -> quantidade), sem somar de novo. Assim o histórico do cadastro mostra a quantidade certa.
+    public function estoqueInicial(Produto $produto, ?float $custoUnitario = null): Movimentacao
+    {
+        return DB::transaction(function () use ($produto, $custoUnitario) {
+            $produto = $this->travar($produto);
+            $custoUnitario ??= 0;
+
+            $produto->custo_medio = $custoUnitario;
+            $produto->saveQuietly();
+
+            return $this->registrar($produto, Movimentacao::ENTRADA, 'estoque_inicial', $produto->quantidade, 0, $custoUnitario, null, null);
+        });
+    }
+
     public function saida(Produto $produto, int $quantidade, string $motivo, ?float $valorUnitario = null, ?string $observacao = null): Movimentacao
     {
         $this->exigirQuantidadePositiva($quantidade);

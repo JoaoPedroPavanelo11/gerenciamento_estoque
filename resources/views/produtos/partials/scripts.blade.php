@@ -1,46 +1,50 @@
 {{-- JavaScript do formulario de produto (create e edit): botões de quantidade, prévia da situação e preço em R$ --}}
 <script>
+    // O campo de quantidade so existe no cadastro (na edição o estoque muda pela movimentação)
     const quantidade = document.getElementById('quantidade');
-    const previa = document.getElementById('previa-situacao');
-    // O limite vem do PHP (Produto::ESTOQUE_MINIMO) pelo atributo data-estoque-minimo
-    const estoqueMinimo = Number(quantidade.dataset.estoqueMinimo);
 
-    // Mesma regra do Produto::situacao(), so que no navegador para mostrar a tag enquanto digita
-    const situacoes = {
-        esgotado: { texto: 'Esgotado', classes: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-        baixo: { texto: 'Estoque baixo', classes: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' },
-        em_estoque: { texto: 'Em estoque', classes: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
-    };
+    if (quantidade) {
+        const previa = document.getElementById('previa-situacao');
+        // O limite vem do PHP (Produto::ESTOQUE_MINIMO) pelo atributo data-estoque-minimo
+        const estoqueMinimo = Number(quantidade.dataset.estoqueMinimo);
 
-    function atualizarPrevia() {
-        if (quantidade.value === '') {
-            previa.className = 'hidden';
-            return;
+        // Mesma regra do Produto::situacao(), so que no navegador para mostrar a tag enquanto digita
+        const situacoes = {
+            esgotado: { texto: 'Esgotado', classes: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
+            baixo: { texto: 'Estoque baixo', classes: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' },
+            em_estoque: { texto: 'Em estoque', classes: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
+        };
+
+        function atualizarPrevia() {
+            if (quantidade.value === '') {
+                previa.className = 'hidden';
+                return;
+            }
+
+            const valor = Number(quantidade.value);
+            const chave = valor <= 0 ? 'esgotado' : (valor < estoqueMinimo ? 'baixo' : 'em_estoque');
+
+            previa.textContent = situacoes[chave].texto;
+            previa.className = 'rounded-full px-2 py-0.5 text-xs font-medium ' + situacoes[chave].classes;
         }
 
-        const valor = Number(quantidade.value);
-        const chave = valor <= 0 ? 'esgotado' : (valor < estoqueMinimo ? 'baixo' : 'em_estoque');
-
-        previa.textContent = situacoes[chave].texto;
-        previa.className = 'rounded-full px-2 py-0.5 text-xs font-medium ' + situacoes[chave].classes;
-    }
-
-    // Botões - e + (nunca deixa ficar negativo)
-    document.querySelectorAll('[data-passo]').forEach((botao) => {
-        botao.addEventListener('click', () => {
-            const novo = (Number(quantidade.value) || 0) + Number(botao.dataset.passo);
-            quantidade.value = Math.max(0, novo);
-            atualizarPrevia();
+        // Botões - e + (nunca deixa ficar negativo)
+        document.querySelectorAll('[data-passo]').forEach((botao) => {
+            botao.addEventListener('click', () => {
+                const novo = (Number(quantidade.value) || 0) + Number(botao.dataset.passo);
+                quantidade.value = Math.max(0, novo);
+                atualizarPrevia();
+            });
         });
-    });
 
-    quantidade.addEventListener('input', atualizarPrevia);
-    atualizarPrevia();
+        quantidade.addEventListener('input', atualizarPrevia);
+        atualizarPrevia();
+    }
 
     // ===== Preço no formato brasileiro =====
     const preco = document.getElementById('preco');
 
-    // Converte o que foi digitado em numero. Mesma regra do ProdutoController::precoParaNumero()
+    // Converte o que foi digitado em numero. Mesma regra do Controller::precoParaNumero()
     //   "1.500,90" -> 1500.9   "10,5" -> 10.5   "1.500" -> 1500   "10" -> 10
     function precoParaNumero(texto) {
         let valor = texto.replace(/R\$|\s/g, '');
