@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Produto;
 use App\Models\Usuario;
+use App\Services\MovimentacaoEstoque;
+use Illuminate\Support\Facades\DB;
 
 class ProdutoController extends Controller
 {
@@ -67,22 +69,28 @@ class ProdutoController extends Controller
         return view('produtos.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request, MovimentacaoEstoque $movimentacao)
     {
         $validated = $this->validarProduto($request);
 
-        //Cria o produto ja ligado ao usuario logado (ele vira o dono do produto)
-        //So entram os campos que passaram pela validação
-        $produto = $request->user()->produtos()->create($validated);
+        $quantidade = $validated['quantidade'];
+        unset($validated['quantidade']);
 
-        //Os dois botoes do formulario mandam o campo "acao" com valores diferentes
-        if ($request->input('acao') === 'salvar_e_novo') {
-            //Volta para o formulario limpo, para cadastrar o proximo
+        $produto = DB::transaction(function () use ($request, $validated, $quantidade, $movimentacao){
+            $produto = $request->user()->produtos()->create($validated);
+
+            if($quantidade > 0){
+                $movimentacao->entrada($produto, $quantidade, 'estoque_inicial');
+            }
+
+            return $produto;
+        });
+
+        if($request->input('acao') === 'salvar_e_novo'){
             return redirect('/produtos/create')
                 ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
         }
 
-        //Botao "Salvar" (ou Enter): volta para a lista
         return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
     }
 
