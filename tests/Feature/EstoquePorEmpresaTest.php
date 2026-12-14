@@ -43,7 +43,7 @@ class EstoquePorEmpresaTest extends TestCase
 
     public function test_produto_novo_fica_com_o_usuario_logado(): void
     {
-        $this->actingAs($this->ana)->post('/produtos', ['nome' => 'Monitor', 'preco' => 900, 'quantidade' => 2]);
+        $this->actingAs($this->ana)->post('/produtos', ['nome' => 'Monitor', 'preco' => 900, 'quantidade' => 2, 'custo_unitario' => 700]);
 
         $this->assertSame($this->ana->id, Produto::where('nome', 'Monitor')->first()->usuario_id);
     }

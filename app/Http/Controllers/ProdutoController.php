@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\MovimentacaoEstoque;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class ProdutoController extends Controller
@@ -72,12 +73,15 @@ class ProdutoController extends Controller
     public function store(Request $request, MovimentacaoEstoque $movimentacao)
     {
         $validated = $this->validarProduto($request, comQuantidade: true);
+        $custo = (float) Arr::pull($validated, 'custo_unitario');
 
-        $produto = DB::transaction(function () use ($request, $validated, $movimentacao) {
-            $produto = $request->user()->produtos()->create($validated);
+        $produto = DB::transaction(function () use ($request, $validated, $custo, $movimentacao) {
+            $produto = $request->user()->produtos()->make($validated);
+            $produto->custo_medio = $custo;
+            $produto->save();
 
             if ($produto->quantidade > 0) {
-                $movimentacao->estoqueInicial($produto);
+                $movimentacao->estoqueInicial($produto, $custo);
             }
 
             return $produto;
@@ -134,7 +138,10 @@ class ProdutoController extends Controller
     private function validarProduto(Request $request, bool $comQuantidade): array
     {
         //O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
-        $request->merge(['preco' => $this->precoParaNumero($request->input('preco'))]);
+        $request->merge([
+            'preco' => $this->precoParaNumero($request->input('preco')),
+            'custo_unitario' => $this->precoParaNumero($request->input('custo_unitario')),
+        ]);
 
         $regras = [
             'nome' => 'required|string|max:255',
@@ -144,6 +151,7 @@ class ProdutoController extends Controller
 
         if ($comQuantidade) {
             $regras['quantidade'] = 'required|integer|min:0';
+            $regras['custo_unitario'] = 'required|numeric|min:0';
         }
 
         return $request->validate(
@@ -160,6 +168,10 @@ class ProdutoController extends Controller
                 'quantidade.required' => 'Informe a quantidade.',
                 'quantidade.integer' => 'A quantidade precisa ser um número inteiro.',
                 'quantidade.min' => 'A quantidade não pode ser negativa.',
+
+                'custo_unitario.required' => 'Informe quanto você pagou por unidade.',
+                'custo_unitario.numeric' => 'O custo precisa ser um valor válido (ex: 10,50).',
+                'custo_unitario.min' => 'O custo não pode ser negativo.',
             ]
         );
     }
