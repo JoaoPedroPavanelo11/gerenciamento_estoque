@@ -13,7 +13,6 @@
         'url' => request()->fullUrlWithQuery(['situacao' => [$fatia['situacao']]]) . '#produtos',
     ]);
 
-    $filtroAtual = request('situacao', []);
 @endphp
 
 <section aria-label="Resumo do estoque" class="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -96,7 +95,7 @@
                     <li>
                         <a href="{{ $fatia['url'] }}" @class([
                             'flex items-center gap-2 rounded-md px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800',
-                            'bg-gray-100 font-medium dark:bg-gray-800' => $filtroAtual === [$fatia['situacao']],
+                            'bg-gray-100 font-medium dark:bg-gray-800' => $situacao === [$fatia['situacao']],
                         ])>
                             <span class="size-3 shrink-0 rounded-full" style="background-color: {{ $fatia['cor'] }}"></span>
                             <span>{{ $fatia['nome'] }}</span>

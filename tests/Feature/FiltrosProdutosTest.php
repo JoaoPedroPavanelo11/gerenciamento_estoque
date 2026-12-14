@@ -95,6 +95,22 @@ class FiltrosProdutosTest extends TestCase
         $this->assertSame(['Banana', 'Feijao', 'Cafe'], $this->nomesNaLista('/produtos?preco_max=20&ordem=recentes'));
     }
 
+    public function test_situacao_enviada_como_texto_funciona_como_lista(): void
+    {
+        $this->assertEqualsCanonicalizing(['Feijao', 'Cafe'], $this->nomesNaLista('/produtos?situacao=baixo'));
+    }
+
+    public function test_situacao_desconhecida_e_ignorada(): void
+    {
+        $this->assertCount(4, $this->nomesNaLista('/produtos?situacao[]=qualquer'));
+        $this->assertCount(4, $this->nomesNaLista('/produtos?situacao[0][]=baixo'));
+    }
+
+    public function test_busca_enviada_como_lista_e_ignorada(): void
+    {
+        $this->assertCount(4, $this->nomesNaLista('/produtos?busca[]=arroz'));
+    }
+
     public function test_preco_max_invalido_e_ignorado(): void
     {
         $this->actingAs($this->usuario)->get('/produtos?preco_max=abc')

@@ -46,7 +46,7 @@
             <!-- Buscar por nome -->
             <div class="flex flex-col gap-1">
                 <label for="busca" class="text-xs text-gray-500 dark:text-gray-400">Buscar</label>
-                <input type="search" id="busca" name="busca" value="{{ request('busca') }}" placeholder="Ex: Teclado"
+                <input type="search" id="busca" name="busca" value="{{ $busca }}" placeholder="Ex: Teclado"
                     class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-700 dark:bg-gray-900">
             </div>
 
@@ -56,19 +56,19 @@
 
                 <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
                     <input type="checkbox" name="situacao[]" value="em_estoque" class="accent-green-600"
-                        @checked(in_array('em_estoque', request('situacao', [])))>
+                        @checked(in_array('em_estoque', $situacao))>
                     Em estoque
                 </label>
 
                 <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
                     <input type="checkbox" name="situacao[]" value="baixo" class="accent-yellow-500"
-                        @checked(in_array('baixo', request('situacao', [])))>
+                        @checked(in_array('baixo', $situacao))>
                     Estoque baixo
                 </label>
 
                 <label class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm dark:border-gray-800">
                     <input type="checkbox" name="situacao[]" value="esgotado" class="accent-red-600"
-                        @checked(in_array('esgotado', request('situacao', [])))>
+                        @checked(in_array('esgotado', $situacao))>
                     Esgotado
                 </label>
             </div>

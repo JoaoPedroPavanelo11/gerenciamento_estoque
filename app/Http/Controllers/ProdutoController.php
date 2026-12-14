@@ -205,14 +205,15 @@ class ProdutoController extends Controller
     {
         $query = $dono->produtos();
 
-        if($request->filled('busca')){
+        $busca = is_string($request->input('busca')) ? $request->input('busca') : '';
+
+        if ($busca !== '') {
             // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
             // (no PostgreSQL o LIKE diferencia maiuscula de minuscula)
-            $busca = mb_strtolower($request->input('busca'));
-            $query->whereRaw('LOWER(nome) LIKE ?', ['%' . $busca . '%']);
+            $query->whereRaw('LOWER(nome) LIKE ?', ['%' . mb_strtolower($busca) . '%']);
         }
 
-        $situacao = $request->input('situacao', []);
+        $situacao = $this->situacoesEscolhidas($request);
         //Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
         $query->where(function ($q) use ($situacao) {
 
@@ -270,10 +271,18 @@ class ProdutoController extends Controller
         $resumo = ResumoEstoque::de($dono);
 
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo', 'situacao', 'busca'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
+    }
+
+    // Aceita ?situacao=baixo e ?situacao[]=baixo; qualquer outro valor é ignorado
+    private function situacoesEscolhidas(Request $request): array
+    {
+        $escolhidas = array_filter(Arr::wrap($request->input('situacao')), 'is_string');
+
+        return array_values(array_intersect(['em_estoque', 'baixo', 'esgotado'], $escolhidas));
     }
 
     // Final do slider de preço: o produto mais caro do estoque, arredondado para cima
