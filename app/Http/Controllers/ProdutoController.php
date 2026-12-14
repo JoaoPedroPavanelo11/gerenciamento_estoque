@@ -133,6 +133,29 @@ class ProdutoController extends Controller
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
     }
 
+    // Produto antigo que entrou com custo 0: o dono informa o custo real das unidades em estoque
+    public function informarCusto(Request $request, int $id)
+    {
+        $produto = $request->user()->produtos()->where('custo_pendente', true)->findOrFail($id);
+
+        $request->merge(['custo' => $this->precoParaNumero($request->input('custo'))]);
+
+        // Bag própria: o erro aparece no aviso de custo, e não no formulário de movimentação da mesma tela
+        $dados = $request->validateWithBag('custo',
+            ['custo' => 'required|numeric|min:0'],
+            [
+                'custo.required' => 'Informe quanto você pagou por unidade.',
+                'custo.numeric' => 'O custo precisa ser um valor válido (ex: 10,50).',
+                'custo.min' => 'O custo não pode ser negativo.',
+            ]
+        );
+
+        $produto->informarCusto((float) $dados['custo']);
+
+        return redirect("/produtos/{$produto->id}/movimentacoes")
+            ->with('msg', 'Custo informado. O lucro das próximas vendas já usa esse valor.');
+    }
+
     // Regras usadas no cadastro (store) e na edição (update), assim as duas ficam sempre iguais.
     // So o cadastro recebe quantidade (o estoque inicial)
     private function validarProduto(Request $request, bool $comQuantidade): array
@@ -240,8 +263,11 @@ class ProdutoController extends Controller
         // Posição do slider na tela: o valor filtrado, ou o final dele (sem limite)
         $precoSlider = $filtrandoPreco ? $precoMax : $precoTeto;
 
+        // Conta no estoque inteiro, sem os filtros da tela
+        $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
+
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view

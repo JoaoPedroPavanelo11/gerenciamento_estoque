@@ -29,6 +29,7 @@ class Produto extends Model
             'preco' => 'decimal:2',
             'quantidade' => 'integer',
             'custo_medio' => 'decimal:4',
+            'custo_pendente' => 'boolean',
         ];
     }
 
@@ -43,6 +44,13 @@ class Produto extends Model
     public function movimentacoes(): HasMany
     {
         return $this->hasMany(Movimentacao::class);
+    }
+
+    public function informarCusto(float $custo): void
+    {
+        $this->custo_medio = $custo;
+        $this->custo_pendente = false;
+        $this->save();
     }
 
     // Situacao do produto pela quantidade: 'esgotado' (0), 'baixo' (1 a 9) ou 'em_estoque' (10 ou mais)

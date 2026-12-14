@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     // Entrada, saída e ajuste de estoque (so o dono do produto)
     Route::get('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'index'])->whereNumber('id');
     Route::post('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'store'])->whereNumber('id');
+    Route::put('/produtos/{id}/custo', [ProdutoController::class, 'informarCusto'])->whereNumber('id');
 
     // Estoque de outras empresas (precisa da chave de acesso)
     Route::post('/empresas/acessar', [ProdutoController::class, 'acessar'])->middleware('throttle:10,1');
