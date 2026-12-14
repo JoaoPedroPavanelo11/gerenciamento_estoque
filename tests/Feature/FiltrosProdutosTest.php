@@ -126,4 +126,49 @@ class FiltrosProdutosTest extends TestCase
         $this->assertSame('baixo', (new Produto(['quantidade' => 9]))->situacao());
         $this->assertSame('em_estoque', (new Produto(['quantidade' => 10]))->situacao());
     }
+
+    private function categorizar(string $nome, string $slug): void
+    {
+        Produto::where('nome', $nome)->update(['categoria_id' => $this->categoriaId($slug)]);
+    }
+
+    public function test_filtro_por_uma_categoria(): void
+    {
+        $this->categorizar('Arroz', 'alimentos-e-bebidas');
+        $this->categorizar('Cafe', 'alimentos-e-bebidas');
+        $this->categorizar('Banana', 'outros');
+
+        $this->assertSame(['Arroz', 'Cafe'], $this->nomesNaLista('/produtos?categoria[]=alimentos-e-bebidas&ordem=nome'));
+    }
+
+    public function test_filtro_por_varias_categorias_e_sem_categoria(): void
+    {
+        $this->categorizar('Arroz', 'alimentos-e-bebidas');
+        $this->categorizar('Banana', 'outros');
+        $this->categorizar('Cafe', 'limpeza');
+
+        $this->assertSame(['Arroz', 'Feijao'], $this->nomesNaLista('/produtos?categoria[]=alimentos-e-bebidas&categoria[]=sem-categoria&ordem=nome'));
+    }
+
+    public function test_categoria_combina_com_a_situacao(): void
+    {
+        $this->categorizar('Arroz', 'alimentos-e-bebidas');
+        $this->categorizar('Cafe', 'alimentos-e-bebidas');
+
+        $this->assertSame(['Cafe'], $this->nomesNaLista('/produtos?categoria=alimentos-e-bebidas&situacao=baixo'));
+    }
+
+    public function test_categoria_desconhecida_ou_em_formato_estranho_e_ignorada(): void
+    {
+        $this->assertCount(4, $this->nomesNaLista('/produtos?categoria[]=nao-existe'));
+        $this->assertCount(4, $this->nomesNaLista('/produtos?categoria[x][]=outros'));
+    }
+
+    public function test_card_mostra_a_categoria_do_produto(): void
+    {
+        $this->categorizar('Arroz', 'alimentos-e-bebidas');
+
+        $this->actingAs($this->usuario)->get('/produtos?busca=arroz')
+            ->assertSee('dark:text-gray-400">Alimentos e bebidas</p>', false);
+    }
 }

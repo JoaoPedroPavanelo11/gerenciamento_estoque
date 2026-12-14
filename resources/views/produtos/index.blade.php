@@ -73,6 +73,25 @@
                 </label>
             </div>
 
+            <div class="flex flex-col gap-2">
+                <p class="text-xs text-gray-500 dark:text-gray-400">Categoria</p>
+
+                <div class="flex max-h-56 flex-col gap-1 overflow-y-auto rounded-md border border-gray-200 p-2 dark:border-gray-800">
+                    @foreach ($categorias as $item)
+                        <label class="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <input type="checkbox" name="categoria[]" value="{{ $item->slug }}" class="accent-blue-600"
+                                @checked(in_array($item->slug, $categoria))>
+                            {{ $item->nome }}
+                        </label>
+                    @endforeach
+                    <label class="flex items-center gap-2 rounded px-1 py-1 text-sm text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-gray-800">
+                        <input type="checkbox" name="categoria[]" value="{{ \App\Models\Categoria::SEM_CATEGORIA }}" class="accent-blue-600"
+                            @checked(in_array(\App\Models\Categoria::SEM_CATEGORIA, $categoria))>
+                        Sem categoria
+                    </label>
+                </div>
+            </div>
+
             <!-- Preço máximo -->
             <div class="flex flex-col gap-1">
                 <div class="flex justify-between">
@@ -220,6 +239,8 @@
                                 <span class="shrink-0 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900/40 dark:text-green-300">Em estoque</span>
                         @endswitch
                     </div>
+
+                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $produto->categoria?->nome ?? 'Sem categoria' }}</p>
 
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produto->descricao }}</p>
 

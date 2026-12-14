@@ -209,7 +209,7 @@ class ProdutoController extends Controller
     // Monta a tela de produtos de um dono (o proprio usuario ou outra empresa)
     private function listar(Request $request, Usuario $dono, bool $ehDono)
     {
-        $query = $dono->produtos();
+        $query = $dono->produtos()->with('categoria');
 
         $busca = is_string($request->input('busca')) ? $request->input('busca') : '';
 
@@ -233,6 +233,20 @@ class ProdutoController extends Controller
 
             if (in_array('baixo', $situacao)) {
                 $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
+            }
+        });
+
+        $categoria = $this->categoriasEscolhidas($request);
+
+        $query->where(function ($q) use ($categoria) {
+            $ids = Categoria::todas()->whereIn('slug', $categoria)->pluck('id');
+
+            if ($ids->isNotEmpty()) {
+                $q->orWhereIn('categoria_id', $ids);
+            }
+
+            if (in_array(Categoria::SEM_CATEGORIA, $categoria)) {
+                $q->orWhereNull('categoria_id');
             }
         });
 
@@ -277,8 +291,10 @@ class ProdutoController extends Controller
 
         $resumo = ResumoEstoque::de($dono);
 
+        $categorias = Categoria::todas();
+
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'situacao', 'busca'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'situacao', 'busca', 'categoria', 'categorias'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
@@ -290,6 +306,15 @@ class ProdutoController extends Controller
         $escolhidas = array_filter(Arr::wrap($request->input('situacao')), 'is_string');
 
         return array_values(array_intersect(['em_estoque', 'baixo', 'esgotado'], $escolhidas));
+    }
+
+    // Mesma blindagem da situação: só passam slugs que existem (e o "sem-categoria")
+    private function categoriasEscolhidas(Request $request): array
+    {
+        $escolhidas = array_filter(Arr::wrap($request->input('categoria')), 'is_string');
+        $validas = Categoria::todas()->pluck('slug')->push(Categoria::SEM_CATEGORIA)->all();
+
+        return array_values(array_intersect($validas, $escolhidas));
     }
 
     // Final do slider de preço: o produto mais caro do estoque, arredondado para cima
