@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\MovimentacaoEstoque;
 use App\Services\ResumoEstoque;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -88,7 +88,7 @@ class ProdutoController extends Controller
             return $produto;
         });
 
-        if($request->input('acao') === 'salvar_e_novo'){
+        if ($request->input('acao') === 'salvar_e_novo') {
             return redirect('/produtos/create')
                 ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
         }
@@ -99,8 +99,8 @@ class ProdutoController extends Controller
     // Abre o formulario de edição ja preenchido com os dados atuais do produto
     public function edit(Request $request, int $id)
     {
-        //Procura o produto pelo ID, mas so entre os produtos do usuario logado
-        //Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
+        // Procura o produto pelo ID, mas so entre os produtos do usuario logado
+        // Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
         $produto = $request->user()->produtos()->findOrFail($id);
 
         return view('produtos.edit', compact('produto'));
@@ -108,14 +108,14 @@ class ProdutoController extends Controller
 
     public function update(Request $request, int $id)
     {
-        //Busca antes de validar: se o produto nao for do usuario, nem chega a validar
+        // Busca antes de validar: se o produto nao for do usuario, nem chega a validar
         $produto = $request->user()->produtos()->findOrFail($id);
 
         // A quantidade fica de fora: na edição o estoque so muda pela tela de movimentação
         $validated = $this->validarProduto($request, comQuantidade: false);
 
-        //So chega aqui se tudo passou na validação.
-        //Se der erro, o Laravel volta para o formulario e o produto continua como estava no banco
+        // So chega aqui se tudo passou na validação.
+        // Se der erro, o Laravel volta para o formulario e o produto continua como estava no banco
         $produto->update($validated);
 
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi alterado com sucesso!");
@@ -124,13 +124,13 @@ class ProdutoController extends Controller
     // Exclui o produto de vez. A confirmação ("Sim, excluir") acontece antes, no aviso da tela
     public function destroy(Request $request, int $id)
     {
-        //Mesma regra do edit/update: so acha o produto se ele for do usuario logado
-        //Produto de outro usuario (ou que nao existe) retorna 404 e nada é apagado
+        // Mesma regra do edit/update: so acha o produto se ele for do usuario logado
+        // Produto de outro usuario (ou que nao existe) retorna 404 e nada é apagado
         $produto = $request->user()->produtos()->findOrFail($id);
 
         $produto->delete();
 
-        //O objeto continua na memoria depois do delete, então ainda da para usar o nome na mensagem
+        // O objeto continua na memoria depois do delete, então ainda da para usar o nome na mensagem
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
     }
 
@@ -161,7 +161,7 @@ class ProdutoController extends Controller
     // So o cadastro recebe quantidade (o estoque inicial)
     private function validarProduto(Request $request, bool $comQuantidade): array
     {
-        //O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
+        // O formulario manda o preço no formato brasileiro (ex: "1.500,90"), o banco precisa de "1500.90"
         $request->merge([
             'preco' => $this->precoParaNumero($request->input('preco')),
             'custo_unitario' => $this->precoParaNumero($request->input('custo_unitario')),
@@ -181,7 +181,7 @@ class ProdutoController extends Controller
         return $request->validate(
             $regras,
             [
-                //Isso aqui é para as mensagens de erro do formulario terem uma especificação
+                // Isso aqui é para as mensagens de erro do formulario terem uma especificação
                 'nome.required' => 'Informe o nome do produto.',
                 'nome.max' => 'O nome pode ter no máximo 255 caracteres.',
 
@@ -205,26 +205,27 @@ class ProdutoController extends Controller
     {
         $query = $dono->produtos();
 
-        if($request->filled('busca')){
+        $busca = is_string($request->input('busca')) ? $request->input('busca') : '';
+
+        if ($busca !== '') {
             // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
             // (no PostgreSQL o LIKE diferencia maiuscula de minuscula)
-            $busca = mb_strtolower($request->input('busca'));
-            $query->whereRaw('LOWER(nome) LIKE ?', ['%' . $busca . '%']);
+            $query->whereRaw('LOWER(nome) LIKE ?', ['%'.mb_strtolower($busca).'%']);
         }
 
-        $situacao = $request->input('situacao', []);
-        //Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
+        $situacao = $this->situacoesEscolhidas($request);
+        // Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
         $query->where(function ($q) use ($situacao) {
 
-            if(in_array('esgotado', $situacao)){
+            if (in_array('esgotado', $situacao)) {
                 $q->orWhere('quantidade', 0);
             }
 
-            if(in_array('em_estoque', $situacao)){
+            if (in_array('em_estoque', $situacao)) {
                 $q->orWhere('quantidade', '>=', Produto::ESTOQUE_MINIMO);
             }
 
-            if(in_array('baixo', $situacao)){
+            if (in_array('baixo', $situacao)) {
                 $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
             }
         });
@@ -270,10 +271,18 @@ class ProdutoController extends Controller
         $resumo = ResumoEstoque::de($dono);
 
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo', 'situacao', 'busca'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
+    }
+
+    // Aceita ?situacao=baixo e ?situacao[]=baixo; qualquer outro valor é ignorado
+    private function situacoesEscolhidas(Request $request): array
+    {
+        $escolhidas = array_filter(Arr::wrap($request->input('situacao')), 'is_string');
+
+        return array_values(array_intersect(['em_estoque', 'baixo', 'esgotado'], $escolhidas));
     }
 
     // Final do slider de preço: o produto mais caro do estoque, arredondado para cima

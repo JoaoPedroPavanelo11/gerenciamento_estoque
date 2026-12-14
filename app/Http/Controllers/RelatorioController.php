@@ -89,7 +89,7 @@ class RelatorioController extends Controller
 
         $emissao = now(HistoricoProduto::FUSO);
 
-        $nomeArquivo = Str::slug($dados['nome_arquivo'] ?? '') ?: 'relatorio-estoque-' . $emissao->format('d-m-Y');
+        $nomeArquivo = Str::slug($dados['nome_arquivo'] ?? '') ?: 'relatorio-estoque-'.$emissao->format('d-m-Y');
 
         $pdf = Pdf::loadView('relatorio.pdf', [
             'produtos' => $produtos,
@@ -104,7 +104,7 @@ class RelatorioController extends Controller
 
         $this->numerarPaginas($pdf);
 
-        return $pdf->download($nomeArquivo . '.pdf');
+        return $pdf->download($nomeArquivo.'.pdf');
     }
 
     // "Página X de Y" no canto inferior direito. Só dá para saber o total de páginas depois de montar o PDF

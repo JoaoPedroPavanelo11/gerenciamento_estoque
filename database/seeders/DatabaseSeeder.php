@@ -2,24 +2,32 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\Usuario;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    public const EMAIL_DEMO = 'demo@estoque.test';
 
-    /**
-     * Seed the application's database.
-     */
+    public const SENHA_DEMO = 'senha12345';
+
     public function run(): void
     {
-        // User::factory(10)->create();
+        if (Usuario::where('email', self::EMAIL_DEMO)->exists()) {
+            $this->command?->warn('A conta de demonstração já existe, nada foi criado.');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+            return;
+        }
+
+        $demo = Usuario::create([
+            'nome' => 'Loja Demonstração',
+            'email' => self::EMAIL_DEMO,
+            'telefone' => '(14) 99999-0000',
+            'password' => self::SENHA_DEMO,
         ]);
+
+        $this->callWith(ProdutoSeeder::class, ['dono' => $demo]);
+
+        $this->command?->info('Entre com '.self::EMAIL_DEMO.' / '.self::SENHA_DEMO);
     }
 }

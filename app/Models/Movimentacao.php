@@ -10,7 +10,9 @@ class Movimentacao extends Model
     protected $table = 'movimentacoes';
 
     public const UPDATED_AT = null;
+
     public const ENTRADA = 'entrada';
+
     public const SAIDA = 'saida';
 
     public const MOTIVOS_ENTRADA = [

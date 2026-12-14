@@ -46,7 +46,7 @@ class FiltrosProdutosTest extends TestCase
     public function test_busca_ignora_maiusculas_e_minusculas(): void
     {
         foreach (['arroz', 'ARROZ', 'aRrOz'] as $termo) {
-            $this->assertSame(['Arroz'], $this->nomesNaLista('/produtos?busca=' . $termo));
+            $this->assertSame(['Arroz'], $this->nomesNaLista('/produtos?busca='.$termo));
         }
     }
 
@@ -93,6 +93,22 @@ class FiltrosProdutosTest extends TestCase
 
         // O formulario manda ordem=recentes por padrao; filtrando preço vira menor preço
         $this->assertSame(['Banana', 'Feijao', 'Cafe'], $this->nomesNaLista('/produtos?preco_max=20&ordem=recentes'));
+    }
+
+    public function test_situacao_enviada_como_texto_funciona_como_lista(): void
+    {
+        $this->assertEqualsCanonicalizing(['Feijao', 'Cafe'], $this->nomesNaLista('/produtos?situacao=baixo'));
+    }
+
+    public function test_situacao_desconhecida_e_ignorada(): void
+    {
+        $this->assertCount(4, $this->nomesNaLista('/produtos?situacao[]=qualquer'));
+        $this->assertCount(4, $this->nomesNaLista('/produtos?situacao[0][]=baixo'));
+    }
+
+    public function test_busca_enviada_como_lista_e_ignorada(): void
+    {
+        $this->assertCount(4, $this->nomesNaLista('/produtos?busca[]=arroz'));
     }
 
     public function test_preco_max_invalido_e_ignorado(): void
