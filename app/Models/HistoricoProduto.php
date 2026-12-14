@@ -24,6 +24,7 @@ class HistoricoProduto extends Model
     public const CAMPOS = [
         'nome' => 'Nome',
         'preco' => 'Preço',
+        'custo_medio' => 'Custo médio',
         'quantidade' => 'Quantidade',
         'descricao' => 'Descrição',
     ];
@@ -62,7 +63,7 @@ class HistoricoProduto extends Model
         }
 
         return match ($campo) {
-            'preco' => 'R$ ' . number_format((float) $valor, 2, ',', '.'),
+            'preco', 'custo_medio' => 'R$ ' . number_format((float) $valor, 2, ',', '.'),
             'quantidade' => $valor . ' un.',
             default => (string) $valor,
         };

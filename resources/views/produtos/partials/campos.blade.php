@@ -48,7 +48,7 @@
             <!-- Na edição o preço do banco (39.00) ja aparece no formato brasileiro (39,00) -->
             <input type="text" id="preco" name="preco"
                 value="{{ old('preco', $produto ? number_format($produto->preco, 2, ',', '.') : '') }}" required
-                inputmode="decimal" autocomplete="off" placeholder="0,00" @class([
+                inputmode="decimal" autocomplete="off" placeholder="0,00" data-reais @class([
                     'w-full rounded-xl border bg-white py-2.5 pl-11 pr-4 text-sm transition focus:outline-none focus:ring-4 dark:bg-gray-950',
                     'border-gray-300 focus:border-blue-500 focus:ring-blue-500/15 dark:border-gray-700' => ! $errors->has('preco'),
                     'border-red-500 focus:ring-red-500/15' => $errors->has('preco'),
@@ -90,6 +90,25 @@
                     class="px-4 text-lg text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800">+</button>
             </div>
             @error('quantidade')
+                <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+            <div class="flex items-baseline justify-between">
+                <label for="custo_unitario" class="text-sm font-medium">Custo unitário *</label>
+                <span class="text-xs text-gray-400">quanto você pagou</span>
+            </div>
+            <div class="relative">
+                <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-gray-500 dark:text-gray-400">R$</span>
+                <input type="text" id="custo_unitario" name="custo_unitario" value="{{ old('custo_unitario') }}" required
+                    inputmode="decimal" autocomplete="off" placeholder="0,00" data-reais @class([
+                        'w-full rounded-xl border bg-white py-2.5 pl-11 pr-4 text-sm transition focus:outline-none focus:ring-4 dark:bg-gray-950',
+                        'border-gray-300 focus:border-blue-500 focus:ring-blue-500/15 dark:border-gray-700' => ! $errors->has('custo_unitario'),
+                        'border-red-500 focus:ring-red-500/15' => $errors->has('custo_unitario'),
+                    ])>
+            </div>
+            @error('custo_unitario')
                 <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
             @enderror
         </div>

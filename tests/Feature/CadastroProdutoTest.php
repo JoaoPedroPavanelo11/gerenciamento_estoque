@@ -21,7 +21,7 @@ class CadastroProdutoTest extends TestCase
 
     private function dados(array $extra = []): array
     {
-        return array_merge(['nome' => 'Arroz', 'preco' => '25.90', 'quantidade' => 5], $extra);
+        return array_merge(['nome' => 'Arroz', 'preco' => '25.90', 'quantidade' => 5, 'custo_unitario' => '18,00'], $extra);
     }
 
     public function test_tela_de_cadastro_abre_com_os_dois_botoes(): void
@@ -98,6 +98,36 @@ class CadastroProdutoTest extends TestCase
         $this->actingAs($this->usuario)
             ->post('/produtos', $this->dados(['preco' => 'dez reais']))
             ->assertSessionHasErrors(['preco' => 'O preço precisa ser um valor válido (ex: 10,50).']);
+    }
+
+    public function test_custo_e_obrigatorio_no_cadastro(): void
+    {
+        $this->actingAs($this->usuario)
+            ->post('/produtos', $this->dados(['custo_unitario' => '']))
+            ->assertSessionHasErrors(['custo_unitario' => 'Informe quanto você pagou por unidade.']);
+
+        $this->assertDatabaseCount('produtos', 0);
+    }
+
+    public function test_custo_do_cadastro_vira_custo_medio_e_entra_no_estoque_inicial(): void
+    {
+        $this->actingAs($this->usuario)->post('/produtos', $this->dados(['custo_unitario' => '1.250,50']));
+
+        $produto = $this->usuario->produtos()->firstOrFail();
+        $this->assertEquals(1250.50, (float) $produto->custo_medio);
+        $this->assertEquals(1250.50, (float) $produto->movimentacoes()->firstOrFail()->custo_unitario);
+    }
+
+    public function test_compra_depois_do_cadastro_mantem_o_custo_medio_certo(): void
+    {
+        $this->actingAs($this->usuario)->post('/produtos', $this->dados(['quantidade' => 10, 'custo_unitario' => '5,00']));
+        $produto = $this->usuario->produtos()->firstOrFail();
+
+        $this->actingAs($this->usuario)->post("/produtos/{$produto->id}/movimentacoes", [
+            'tipo' => 'entrada', 'quantidade' => 10, 'motivo' => 'compra', 'custo_unitario' => '5,00',
+        ]);
+
+        $this->assertEquals(5.00, (float) $produto->fresh()->custo_medio);
     }
 
     public function test_visitante_nao_acessa_o_cadastro(): void

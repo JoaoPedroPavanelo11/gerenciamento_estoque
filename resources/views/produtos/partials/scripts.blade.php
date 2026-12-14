@@ -41,8 +41,7 @@
         atualizarPrevia();
     }
 
-    // ===== Preço no formato brasileiro =====
-    const preco = document.getElementById('preco');
+    // ===== Valores em reais (preço e custo) no formato brasileiro =====
 
     // Converte o que foi digitado em numero. Mesma regra do Controller::precoParaNumero()
     //   "1.500,90" -> 1500.9   "10,5" -> 10.5   "1.500" -> 1500   "10" -> 10
@@ -60,20 +59,22 @@
         return valor === '' ? NaN : Number(valor);
     }
 
-    // Enquanto digita: so deixa numeros, ponto e virgula
-    preco.addEventListener('input', () => {
-        preco.value = preco.value.replace(/[^\d.,]/g, '');
-    });
+    document.querySelectorAll('[data-reais]').forEach((campo) => {
+        // Enquanto digita: so deixa numeros, ponto e virgula
+        campo.addEventListener('input', () => {
+            campo.value = campo.value.replace(/[^\d.,]/g, '');
+        });
 
-    // Ao sair do campo: completa os centavos (10 -> 10,00 / 1500 -> 1.500,00)
-    function formatarPreco() {
-        const numero = precoParaNumero(preco.value);
+        // Ao sair do campo: completa os centavos (10 -> 10,00 / 1500 -> 1.500,00)
+        function formatar() {
+            const numero = precoParaNumero(campo.value);
 
-        if (! isNaN(numero)) {
-            preco.value = numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            if (! isNaN(numero)) {
+                campo.value = numero.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
         }
-    }
 
-    preco.addEventListener('blur', formatarPreco);
-    formatarPreco(); // formata tambem quando a pagina volta com erro de validação
+        campo.addEventListener('blur', formatar);
+        formatar(); // formata tambem quando a pagina volta com erro de validação
+    });
 </script>

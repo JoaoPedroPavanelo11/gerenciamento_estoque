@@ -57,6 +57,12 @@ class MovimentacaoEstoque
             }
 
             $produto->quantidade = $saldoAnterior - $quantidade;
+
+            // Sem unidades, não sobra nada com custo desconhecido para corrigir
+            if ($produto->quantidade === 0) {
+                $produto->custo_pendente = false;
+            }
+
             $produto->saveQuietly();
 
             return $this->registrar($produto, Movimentacao::SAIDA, $motivo, $quantidade, $saldoAnterior, (float) $produto->custo_medio, $valorUnitario, $observacao);

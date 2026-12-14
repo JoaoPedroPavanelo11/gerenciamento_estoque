@@ -25,6 +25,32 @@
             </p>
         @endif
 
+        @if ($produto->custo_pendente)
+            <div class="mb-6 rounded-xl border border-yellow-300 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-950/40">
+                <h3 class="font-medium text-yellow-900 dark:text-yellow-200">Informe o custo deste produto</h3>
+                <p class="mt-1 text-sm text-yellow-800 dark:text-yellow-300">
+                    As {{ $produto->quantidade }} un. em estoque entraram antes do custo ser obrigatório e estão com custo R$ 0,00.
+                    Enquanto isso não for corrigido, o lucro das vendas aparece maior do que é.
+                </p>
+
+                <form action="/produtos/{{ $produto->id }}/custo" method="POST" class="mt-3 flex flex-wrap items-start gap-2">
+                    @csrf
+                    @method('PUT')
+                    <div class="flex flex-col gap-1">
+                        <label for="custo" class="sr-only">Custo por unidade</label>
+                        <input type="text" id="custo" name="custo" value="{{ old('custo') }}" inputmode="decimal" autocomplete="off"
+                            placeholder="Custo por unidade (ex: 10,50)" required class="{{ $campo }} sm:w-64">
+                        @error('custo', 'custo')
+                            <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <button type="submit" class="rounded-md bg-yellow-600 px-4 py-2 text-sm font-medium text-white hover:bg-yellow-700">
+                        Salvar custo
+                    </button>
+                </form>
+            </div>
+        @endif
+
         <!-- Resumo -->
         <div class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div class="rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

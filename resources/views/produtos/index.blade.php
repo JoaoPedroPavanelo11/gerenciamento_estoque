@@ -160,6 +160,18 @@
             </div>
         @endif
 
+        @if ($produtosSemCusto > 0)
+            <div class="mb-6 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 dark:border-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
+                <p class="font-medium">
+                    {{ $produtosSemCusto === 1 ? '1 produto está' : "{$produtosSemCusto} produtos estão" }} sem custo informado
+                </p>
+                <p class="mt-1 text-yellow-800 dark:text-yellow-300">
+                    Eles foram cadastrados antes do custo ser obrigatório, por isso o lucro das vendas deles aparece errado.
+                    Clique em <strong>Informar custo</strong> nos produtos marcados abaixo.
+                </p>
+            </div>
+        @endif
+
         <!-- Mensagem de sucesso -->
         @if (session('msg'))
             <p id="mensagem-sucesso" class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 transition-opacity duration-700 dark:bg-green-950 dark:text-green-300">
@@ -188,6 +200,13 @@
                     </div>
 
                     <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produto->descricao }}</p>
+
+                    @if ($ehDono && $produto->custo_pendente)
+                        <a href="/produtos/{{ $produto->id }}/movimentacoes"
+                            class="w-fit rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 hover:bg-yellow-200 dark:bg-yellow-900/40 dark:text-yellow-300">
+                            ⚠ Informar custo
+                        </a>
+                    @endif
 
                     <div class="mt-auto flex items-baseline justify-between pt-2">
                         <span class="font-medium">
