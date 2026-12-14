@@ -42,7 +42,7 @@ class RelatorioController extends Controller
             return back()->withErrors(['relatorio' => "\"{$produto->nome}\" já está no relatório. Não é possível adicionar o mesmo produto duas vezes."]);
         }
 
-        $request->session()->push(self::SESSAO, $produto->id);
+        $request->session()->put(self::SESSAO, [...$this->ids($request), $produto->id]);
 
         return back()->with('msg', "\"{$produto->nome}\" adicionado ao relatório.");
     }
