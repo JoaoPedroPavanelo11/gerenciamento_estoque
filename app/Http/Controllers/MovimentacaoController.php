@@ -49,7 +49,7 @@ class MovimentacaoController extends Controller
         };
 
         $mensagem = $movimentacao
-            ? 'Movimentação registrada. Saldo atual: ' . $movimentacao->saldo_posterior . ' un.'
+            ? 'Movimentação registrada. Saldo atual: '.$movimentacao->saldo_posterior.' un.'
             : 'O saldo contado já é igual ao do sistema, nada foi alterado.';
 
         return redirect("/produtos/{$produto->id}/movimentacoes")->with('msg', $mensagem);

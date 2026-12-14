@@ -13,6 +13,7 @@ class MovimentacaoTest extends TestCase
     use RefreshDatabase;
 
     private Usuario $usuario;
+
     private Produto $produto;
 
     protected function setUp(): void

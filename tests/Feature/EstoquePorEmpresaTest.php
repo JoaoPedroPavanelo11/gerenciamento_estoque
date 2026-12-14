@@ -12,6 +12,7 @@ class EstoquePorEmpresaTest extends TestCase
     use RefreshDatabase;
 
     private Usuario $ana;
+
     private Usuario $bruno;
 
     protected function setUp(): void

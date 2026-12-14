@@ -52,7 +52,7 @@ class HistoricoProduto extends Model
     {
         $data = $this->created_at->timezone(self::FUSO);
 
-        return $data->format('d/m/Y') . ' às ' . $data->format('H:i');
+        return $data->format('d/m/Y').' às '.$data->format('H:i');
     }
 
     // Deixa o valor salvo no historico pronto para mostrar na tela
@@ -63,8 +63,8 @@ class HistoricoProduto extends Model
         }
 
         return match ($campo) {
-            'preco', 'custo_medio' => 'R$ ' . number_format((float) $valor, 2, ',', '.'),
-            'quantidade' => $valor . ' un.',
+            'preco', 'custo_medio' => 'R$ '.number_format((float) $valor, 2, ',', '.'),
+            'quantidade' => $valor.' un.',
             default => (string) $valor,
         };
     }

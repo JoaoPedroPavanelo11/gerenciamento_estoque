@@ -23,7 +23,7 @@ class Usuario extends Authenticatable
     protected function casts()
     {
         return [
-            'password' => 'hashed'
+            'password' => 'hashed',
         ];
     }
 
@@ -61,7 +61,7 @@ class Usuario extends Authenticatable
             for ($i = 0; $i < 10; $i++) {
                 $chave .= $letras[random_int(0, strlen($letras) - 1)];
             }
-            $chave = substr($chave, 0, 5) . '-' . substr($chave, 5);
+            $chave = substr($chave, 0, 5).'-'.substr($chave, 5);
         } while (self::where('chave_acesso', $chave)->exists());
 
         return $chave;

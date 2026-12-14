@@ -15,6 +15,7 @@ class MovimentacaoEstoqueTest extends TestCase
     use RefreshDatabase;
 
     private MovimentacaoEstoque $estoque;
+
     private Produto $produto;
 
     protected function setUp(): void
@@ -23,7 +24,7 @@ class MovimentacaoEstoqueTest extends TestCase
 
         $usuario = Usuario::create(['nome' => 'Loja', 'email' => 'loja@teste.com', 'telefone' => '1', 'password' => 'senha12345']);
         $this->produto = $usuario->produtos()->create(['nome' => 'Cimento', 'preco' => 40, 'quantidade' => 0]);
-        $this->estoque = new MovimentacaoEstoque();
+        $this->estoque = new MovimentacaoEstoque;
     }
 
     public function test_entrada_soma_ao_saldo_e_registra(): void

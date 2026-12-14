@@ -28,6 +28,6 @@ class DatabaseSeeder extends Seeder
 
         $this->callWith(ProdutoSeeder::class, ['dono' => $demo]);
 
-        $this->command?->info('Entre com ' . self::EMAIL_DEMO . ' / ' . self::SENHA_DEMO);
+        $this->command?->info('Entre com '.self::EMAIL_DEMO.' / '.self::SENHA_DEMO);
     }
 }

@@ -46,7 +46,7 @@ class FiltrosProdutosTest extends TestCase
     public function test_busca_ignora_maiusculas_e_minusculas(): void
     {
         foreach (['arroz', 'ARROZ', 'aRrOz'] as $termo) {
-            $this->assertSame(['Arroz'], $this->nomesNaLista('/produtos?busca=' . $termo));
+            $this->assertSame(['Arroz'], $this->nomesNaLista('/produtos?busca='.$termo));
         }
     }
 
