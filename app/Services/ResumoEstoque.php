@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Categoria;
 use App\Models\HistoricoProduto;
 use App\Models\Movimentacao;
 use App\Models\Produto;
@@ -20,6 +21,7 @@ class ResumoEstoque
         public readonly Collection $acabando,
         public readonly array $entradas,
         public readonly array $saidas,
+        public readonly Collection $porCategoria,
     ) {}
 
     public static function de(Usuario $dono): self
@@ -43,6 +45,7 @@ class ResumoEstoque
                 ->get(),
             entradas: $movimentado[Movimentacao::ENTRADA],
             saidas: $movimentado[Movimentacao::SAIDA],
+            porCategoria: self::contarPorCategoria($dono),
         );
     }
 
@@ -58,6 +61,34 @@ class ResumoEstoque
             ->selectRaw('COALESCE(SUM(CASE WHEN quantidade BETWEEN 1 AND ? THEN 1 ELSE 0 END), 0) AS baixo', [$minimo - 1])
             ->selectRaw('COALESCE(SUM(CASE WHEN quantidade = 0 THEN 1 ELSE 0 END), 0) AS esgotado')
             ->first();
+    }
+
+    // Só as categorias que têm produto, da maior para a menor. "Sem categoria" fica sempre por último
+    private static function contarPorCategoria(Usuario $dono): Collection
+    {
+        $totais = $dono->produtos()
+            ->toBase()
+            ->selectRaw('categoria_id, COUNT(*) AS total')
+            ->groupBy('categoria_id')
+            ->pluck('total', 'categoria_id');
+
+        $categorias = Categoria::todas()
+            ->filter(fn (Categoria $categoria) => isset($totais[$categoria->id]))
+            ->map(fn (Categoria $categoria) => [
+                'slug' => $categoria->slug,
+                'nome' => $categoria->nome,
+                'quantidade' => (int) $totais[$categoria->id],
+            ])
+            ->sortBy([['quantidade', 'desc'], ['nome', 'asc']])
+            ->values();
+
+        $semCategoria = (int) ($totais[''] ?? 0);
+
+        if ($semCategoria > 0) {
+            $categorias->push(['slug' => Categoria::SEM_CATEGORIA, 'nome' => 'Sem categoria', 'quantidade' => $semCategoria]);
+        }
+
+        return $categorias;
     }
 
     // Uma consulta só para os três períodos. Os inícios são calculados no horário de Brasília
