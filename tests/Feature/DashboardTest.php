@@ -76,6 +76,19 @@ class DashboardTest extends TestCase
             ->assertDontSee('/movimentacoes');
     }
 
+    public function test_entradas_e_saidas_aparecem_por_periodo(): void
+    {
+        $this->travelTo('2026-12-16 13:00:00');
+        $martelo = $this->dono->produtos()->where('nome', 'Martelo')->firstOrFail();
+
+        $this->actingAs($this->dono)->post("/produtos/{$martelo->id}/movimentacoes", ['tipo' => 'entrada', 'quantidade' => 1234, 'motivo' => 'compra']);
+        $this->actingAs($this->dono)->post("/produtos/{$martelo->id}/movimentacoes", ['tipo' => 'saida', 'quantidade' => 7, 'motivo' => 'venda']);
+
+        $this->actingAs($this->dono)->get('/produtos')
+            ->assertSeeInOrder(['Entradas', 'Hoje', '1.234', 'Semana', '1.234', 'Mês', '1.234'])
+            ->assertSeeInOrder(['Saídas', 'Hoje', '7', 'Semana', '7', 'Mês', '7']);
+    }
+
     public function test_menu_mostra_dashboard(): void
     {
         $this->actingAs($this->dono)->get('/produtos')

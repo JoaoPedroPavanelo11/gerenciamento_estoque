@@ -50,5 +50,22 @@
             @endif
         </div>
 
+        @foreach ([
+            ['Entradas', $resumo->entradas, 'text-green-600 dark:text-green-400'],
+            ['Saídas', $resumo->saidas, 'text-red-600 dark:text-red-400'],
+        ] as [$titulo, $periodos, $cor])
+            <div class="{{ $card }}">
+                <p class="{{ $rotulo }}">{{ $titulo }} <span class="font-normal normal-case">(unidades)</span></p>
+                <dl class="grid grid-cols-3 gap-2 text-center">
+                    @foreach (['hoje' => 'Hoje', 'semana' => 'Semana', 'mes' => 'Mês'] as $periodo => $nome)
+                        <div class="rounded-lg bg-gray-50 py-2 dark:bg-gray-950">
+                            <dt class="text-xs text-gray-500 dark:text-gray-400">{{ $nome }}</dt>
+                            <dd class="text-xl font-medium {{ $cor }}">{{ $numero($periodos[$periodo]) }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+        @endforeach
+
     </div>
 </section>
