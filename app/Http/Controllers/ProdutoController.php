@@ -273,11 +273,12 @@ class ProdutoController extends Controller
 
         // Conta no estoque inteiro, sem os filtros da tela
         $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
+        $produtosSemCategoria = $ehDono ? $dono->produtos()->semCategoriaComEstoque()->count() : 0;
 
         $resumo = ResumoEstoque::de($dono);
 
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo', 'situacao', 'busca'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'situacao', 'busca'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view

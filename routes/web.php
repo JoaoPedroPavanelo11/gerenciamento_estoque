@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\HistoricoController;
 use App\Http\Controllers\MovimentacaoController;
 use App\Http\Controllers\ProdutoController;
@@ -28,6 +29,10 @@ Route::middleware('auth')->group(function () {
     // Historico do proprio estoque (so o dono ve, quem entra pela chave nao tem acesso)
     Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
+
+    // Produtos antigos que ainda estão sem categoria
+    Route::get('/produtos/categorias', [CategoriaController::class, 'organizar']);
+    Route::put('/produtos/categorias', [CategoriaController::class, 'salvar']);
 
     Route::get('/produtos/relatorio', [RelatorioController::class, 'index']);
     Route::post('/produtos/relatorio/pdf', [RelatorioController::class, 'gerar']);

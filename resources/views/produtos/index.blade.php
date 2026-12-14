@@ -172,6 +172,21 @@
             </div>
         @endif
 
+        @if ($produtosSemCategoria > 0)
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-yellow-300 bg-yellow-50 px-4 py-3 text-sm text-yellow-900 dark:border-yellow-800 dark:bg-yellow-950/40 dark:text-yellow-200">
+                <div>
+                    <p class="font-medium">
+                        {{ $produtosSemCategoria === 1 ? '1 produto em estoque está' : "{$produtosSemCategoria} produtos em estoque estão" }} sem categoria
+                    </p>
+                    <p class="mt-1 text-yellow-800 dark:text-yellow-300">Eles foram cadastrados antes da categoria ser obrigatória.</p>
+                </div>
+                <a href="/produtos/categorias"
+                    class="rounded-md bg-yellow-500 px-3 py-1.5 text-sm font-medium text-yellow-950 hover:bg-yellow-400">
+                    Organizar agora
+                </a>
+            </div>
+        @endif
+
         <!-- Mensagem de sucesso -->
         @if (session('msg'))
             <p id="mensagem-sucesso" class="mb-6 rounded-md bg-green-50 p-3 text-sm text-green-800 transition-opacity duration-700 dark:bg-green-950 dark:text-green-300">
@@ -212,6 +227,13 @@
                         <a href="/produtos/{{ $produto->id }}/movimentacoes"
                             class="w-fit rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 hover:bg-yellow-200 dark:bg-yellow-900/40 dark:text-yellow-300">
                             ⚠ Informar custo
+                        </a>
+                    @endif
+
+                    @if ($ehDono && ! $produto->categoria_id && $produto->quantidade > 0)
+                        <a href="/produtos/categorias"
+                            class="w-fit rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-800 hover:bg-yellow-200 dark:bg-yellow-900/40 dark:text-yellow-300">
+                            ⚠ Escolher categoria
                         </a>
                     @endif
 
