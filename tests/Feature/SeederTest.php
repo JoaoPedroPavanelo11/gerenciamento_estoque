@@ -19,14 +19,15 @@ class SeederTest extends TestCase
             ->assertRedirect('/produtos');
     }
 
-    public function test_produtos_da_demonstracao_tem_dono_custo_e_movimentacoes(): void
+    public function test_produtos_da_demonstracao_tem_dono_custo_categoria_e_movimentacoes(): void
     {
         $this->seed();
 
         $demo = Usuario::where('email', DatabaseSeeder::EMAIL_DEMO)->firstOrFail();
 
         $this->assertNotNull($demo->chave_acesso);
-        $this->assertSame(9, $demo->produtos()->count());
+        $this->assertSame(12, $demo->produtos()->count());
+        $this->assertSame(0, $demo->produtos()->whereNull('categoria_id')->count());
         $this->assertSame(0, $demo->produtos()->where('custo_medio', 0)->count());
         $this->assertTrue($demo->movimentacoes()->where('motivo', 'venda')->exists());
         $this->assertTrue($demo->historicoProdutos()->exists());
@@ -38,6 +39,6 @@ class SeederTest extends TestCase
         $this->seed();
 
         $this->assertSame(1, Usuario::count());
-        $this->assertSame(9, Usuario::firstOrFail()->produtos()->count());
+        $this->assertSame(12, Usuario::firstOrFail()->produtos()->count());
     }
 }
