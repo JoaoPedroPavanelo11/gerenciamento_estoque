@@ -35,7 +35,7 @@
                     <a href="/produtos" @class([
                         'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
                         'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos'),
-                    ])>Produtos</a>
+                    ])>Dashboard</a>
                 </li>
 
                 <li>

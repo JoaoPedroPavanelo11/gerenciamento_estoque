@@ -33,36 +33,36 @@ class FiltrosProdutosTest extends TestCase
         return $produto;
     }
 
+    // O dashboard da mesma tela mostra produtos com estoque baixo, então a lista é conferida pelos dados da view
+    private function nomesNaLista(string $url): array
+    {
+        return $this->actingAs($this->usuario)->get($url)
+            ->assertOk()
+            ->viewData('produtos')
+            ->pluck('nome')
+            ->all();
+    }
+
     public function test_busca_ignora_maiusculas_e_minusculas(): void
     {
         foreach (['arroz', 'ARROZ', 'aRrOz'] as $termo) {
-            $this->actingAs($this->usuario)->get('/produtos?busca=' . $termo)
-                ->assertOk()
-                ->assertSee('Arroz')
-                ->assertDontSee('Feijao');
+            $this->assertSame(['Arroz'], $this->nomesNaLista('/produtos?busca=' . $termo));
         }
     }
 
     public function test_filtro_estoque_baixo_traz_so_de_1_a_9(): void
     {
-        $this->actingAs($this->usuario)->get('/produtos?situacao[]=baixo')
-            ->assertOk()
-            ->assertSee('Feijao')
-            ->assertSee('Cafe')
-            ->assertDontSee('Arroz')
-            ->assertDontSee('Banana');
+        $this->assertEqualsCanonicalizing(['Feijao', 'Cafe'], $this->nomesNaLista('/produtos?situacao[]=baixo'));
     }
 
     public function test_ordenar_por_menor_preco(): void
     {
-        $this->actingAs($this->usuario)->get('/produtos?ordem=menor_preco')
-            ->assertSeeInOrder(['Banana', 'Feijao', 'Cafe', 'Arroz']);
+        $this->assertSame(['Banana', 'Feijao', 'Cafe', 'Arroz'], $this->nomesNaLista('/produtos?ordem=menor_preco'));
     }
 
     public function test_ordenar_por_nome(): void
     {
-        $this->actingAs($this->usuario)->get('/produtos?ordem=nome')
-            ->assertSeeInOrder(['Arroz', 'Banana', 'Cafe', 'Feijao']);
+        $this->assertSame(['Arroz', 'Banana', 'Cafe', 'Feijao'], $this->nomesNaLista('/produtos?ordem=nome'));
     }
 
     public function test_sem_filtro_mostra_produtos_acima_de_5000(): void
@@ -92,11 +92,7 @@ class FiltrosProdutosTest extends TestCase
         $this->criarProduto('Notebook', preco: 6000, quantidade: 5);
 
         // O formulario manda ordem=recentes por padrao; filtrando preço vira menor preço
-        $this->actingAs($this->usuario)->get('/produtos?preco_max=20&ordem=recentes')
-            ->assertOk()
-            ->assertSeeInOrder(['Banana', 'Feijao', 'Cafe'])
-            ->assertDontSee('Arroz')
-            ->assertDontSee('Notebook');
+        $this->assertSame(['Banana', 'Feijao', 'Cafe'], $this->nomesNaLista('/produtos?preco_max=20&ordem=recentes'));
     }
 
     public function test_preco_max_invalido_e_ignorado(): void

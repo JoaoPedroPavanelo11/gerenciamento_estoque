@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('titulo', 'Produtos')
+@section('titulo', $ehDono ? 'Dashboard' : 'Estoque de ' . $dono->nome)
 
 @section('sidebar')
         <!-- Outras empresas: quem tem a chave consegue ver o estoque de outro usuario -->
@@ -114,14 +114,14 @@
         <div class="mb-6 flex items-center justify-between">
             <div>
                 @if ($ehDono)
-                    <h2 class="text-xl font-medium">Meus produtos</h2>
+                    <h2 class="text-xl font-medium">Dashboard</h2>
                 @else
                     <h2 class="flex items-center gap-2 text-xl font-medium">
                         Estoque de {{ $dono->nome }}
                         <span class="rounded-full border border-gray-300 px-2 py-0.5 text-xs font-normal text-gray-500 dark:border-gray-700 dark:text-gray-400">somente leitura</span>
                     </h2>
                 @endif
-                <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produtos->count() }} produtos cadastrados</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400">Resumo e produtos do estoque</p>
             </div>
 
             @if ($ehDono)
@@ -179,7 +179,14 @@
             </p>
         @endif
 
+        @include('produtos.partials.dashboard')
+
         <!-- Produtos -->
+        <div id="produtos" class="mb-4 flex scroll-mt-6 items-baseline justify-between">
+            <h3 class="text-lg font-medium">Produtos</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ $produtos->count() }} produtos cadastrados</p>
+        </div>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($produtos as $produto)
                 <article class="flex flex-col gap-2 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">

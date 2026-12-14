@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\MovimentacaoEstoque;
+use App\Services\ResumoEstoque;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -266,8 +267,10 @@ class ProdutoController extends Controller
         // Conta no estoque inteiro, sem os filtros da tela
         $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
 
+        $resumo = ResumoEstoque::de($dono);
+
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
