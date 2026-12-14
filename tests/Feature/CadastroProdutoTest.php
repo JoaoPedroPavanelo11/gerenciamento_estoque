@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Produto;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class CadastroProdutoTest extends TestCase
 
     private function dados(array $extra = []): array
     {
-        return array_merge(['nome' => 'Arroz', 'preco' => '25.90', 'quantidade' => 5, 'custo_unitario' => '18,00'], $extra);
+        return array_merge(['categoria_id' => $this->categoriaId(), 'nome' => 'Arroz', 'preco' => '25.90', 'quantidade' => 5, 'custo_unitario' => '18,00'], $extra);
     }
 
     public function test_tela_de_cadastro_abre_com_os_dois_botoes(): void
@@ -133,5 +134,38 @@ class CadastroProdutoTest extends TestCase
     public function test_visitante_nao_acessa_o_cadastro(): void
     {
         $this->get('/produtos/create')->assertRedirect('/login');
+    }
+
+    public function test_formulario_lista_as_categorias(): void
+    {
+        $this->actingAs($this->usuario)->get('/produtos/create')
+            ->assertOk()
+            ->assertSee('Escolha a categoria')
+            ->assertSeeInOrder(['Alimentos e bebidas', 'Beleza e higiene', 'Vestuário', 'Outros']);
+    }
+
+    public function test_cadastro_sem_categoria_volta_com_erro(): void
+    {
+        $this->actingAs($this->usuario)
+            ->post('/produtos', $this->dados(['categoria_id' => '']))
+            ->assertSessionHasErrors(['categoria_id' => 'Escolha a categoria do produto.']);
+
+        $this->assertDatabaseCount('produtos', 0);
+    }
+
+    public function test_categoria_que_nao_existe_e_recusada(): void
+    {
+        $this->actingAs($this->usuario)
+            ->post('/produtos', $this->dados(['categoria_id' => 999]))
+            ->assertSessionHasErrors(['categoria_id' => 'Escolha uma categoria da lista.']);
+
+        $this->assertDatabaseCount('produtos', 0);
+    }
+
+    public function test_produto_e_salvo_com_a_categoria_escolhida(): void
+    {
+        $this->actingAs($this->usuario)->post('/produtos', $this->dados(['categoria_id' => $this->categoriaId('alimentos-e-bebidas')]));
+
+        $this->assertSame('Alimentos e bebidas', Produto::first()->categoria->nome);
     }
 }

@@ -23,6 +23,7 @@ class HistoricoProduto extends Model
     // Nome que aparece na tela para cada campo do produto (tambem define a ordem)
     public const CAMPOS = [
         'nome' => 'Nome',
+        'categoria_id' => 'Categoria',
         'preco' => 'Preço',
         'custo_medio' => 'Custo médio',
         'quantidade' => 'Quantidade',
@@ -65,6 +66,7 @@ class HistoricoProduto extends Model
         return match ($campo) {
             'preco', 'custo_medio' => 'R$ '.number_format((float) $valor, 2, ',', '.'),
             'quantidade' => $valor.' un.',
+            'categoria_id' => Categoria::todas()->firstWhere('id', $valor)?->nome ?? '—',
             default => (string) $valor,
         };
     }

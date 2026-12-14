@@ -43,7 +43,7 @@ class EdicaoProdutoTest extends TestCase
     public function test_salvar_volta_para_a_lista_com_mensagem_do_produto(): void
     {
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$this->cimento->id}", ['nome' => 'Cimento CP-II', 'preco' => '42,50', 'quantidade' => 15])
+            ->put("/produtos/{$this->cimento->id}", ['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento CP-II', 'preco' => '42,50', 'quantidade' => 15])
             ->assertRedirect('/produtos')
             ->assertSessionHas('msg', '"Cimento CP-II" foi alterado com sucesso!');
 
@@ -58,7 +58,7 @@ class EdicaoProdutoTest extends TestCase
     {
         // Mesmo que alguém mande a quantidade na mão, o estoque so muda pela movimentação
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$this->cimento->id}", ['nome' => 'Cimento', 'preco' => '39', 'quantidade' => 500]);
+            ->put("/produtos/{$this->cimento->id}", ['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'preco' => '39', 'quantidade' => 500]);
 
         $this->assertSame(0, $this->cimento->fresh()->quantidade);
         $this->assertSame(0, $this->cimento->movimentacoes()->count());
@@ -91,5 +91,22 @@ class EdicaoProdutoTest extends TestCase
     public function test_visitante_nao_acessa_a_edicao(): void
     {
         $this->get("/produtos/{$this->cimento->id}/edit")->assertRedirect('/login');
+    }
+
+    public function test_produto_antigo_sem_categoria_precisa_escolher_uma_para_salvar(): void
+    {
+        $this->actingAs($this->usuario)
+            ->put("/produtos/{$this->cimento->id}", ['nome' => 'Cimento', 'preco' => '39'])
+            ->assertSessionHasErrors(['categoria_id' => 'Escolha a categoria do produto.']);
+
+        $this->assertNull($this->cimento->fresh()->categoria_id);
+    }
+
+    public function test_tela_de_edicao_ja_vem_com_a_categoria_do_produto_marcada(): void
+    {
+        $this->cimento->update(['categoria_id' => $this->categoriaId('material')]);
+
+        $this->actingAs($this->usuario)->get("/produtos/{$this->cimento->id}/edit")
+            ->assertSee('value="'.$this->categoriaId('material').'" selected', false);
     }
 }

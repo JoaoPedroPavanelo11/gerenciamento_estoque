@@ -44,7 +44,7 @@ class EstoquePorEmpresaTest extends TestCase
 
     public function test_produto_novo_fica_com_o_usuario_logado(): void
     {
-        $this->actingAs($this->ana)->post('/produtos', ['nome' => 'Monitor', 'preco' => 900, 'quantidade' => 2, 'custo_unitario' => 700]);
+        $this->actingAs($this->ana)->post('/produtos', ['categoria_id' => $this->categoriaId(), 'nome' => 'Monitor', 'preco' => 900, 'quantidade' => 2, 'custo_unitario' => 700]);
 
         $this->assertSame($this->ana->id, Produto::where('nome', 'Monitor')->first()->usuario_id);
     }
@@ -102,7 +102,7 @@ class EstoquePorEmpresaTest extends TestCase
         $produtoDaAna = Produto::where('nome', 'Teclado da Ana')->first();
 
         $this->actingAs($this->ana)
-            ->put("/produtos/{$produtoDaAna->id}", ['nome' => 'Teclado novo', 'preco' => 20, 'quantidade' => 3])
+            ->put("/produtos/{$produtoDaAna->id}", ['categoria_id' => $this->categoriaId(), 'nome' => 'Teclado novo', 'preco' => 20, 'quantidade' => 3])
             ->assertRedirect('/produtos');
 
         $this->assertSame('Teclado novo', $produtoDaAna->fresh()->nome);

@@ -154,4 +154,29 @@ class ResumoEstoqueTest extends TestCase
         $this->assertSame(5, $resumo->totalUnidades);
         $this->assertSame(0, $resumo->entradas['hoje']);
     }
+
+    public function test_conta_produtos_por_categoria_da_maior_para_a_menor_com_sem_categoria_no_final(): void
+    {
+        $limpeza = $this->categoriaId('limpeza');
+        $ferramentas = $this->categoriaId('ferramentas');
+
+        $this->usuario->produtos()->create(['nome' => 'Sabão', 'preco' => 1, 'quantidade' => 1, 'categoria_id' => $limpeza]);
+        $this->usuario->produtos()->create(['nome' => 'Martelo', 'preco' => 1, 'quantidade' => 0, 'categoria_id' => $ferramentas]);
+        $this->usuario->produtos()->create(['nome' => 'Serrote', 'preco' => 1, 'quantidade' => 2, 'categoria_id' => $ferramentas]);
+        $this->criarProduto('Antigo', 5);
+        $this->criarProduto('Da outra loja', 5, $this->criarUsuario('outra@teste.com'));
+
+        $resumo = ResumoEstoque::de($this->usuario);
+
+        $this->assertSame([
+            ['slug' => 'ferramentas', 'nome' => 'Ferramentas', 'quantidade' => 2],
+            ['slug' => 'limpeza', 'nome' => 'Limpeza', 'quantidade' => 1],
+            ['slug' => 'sem-categoria', 'nome' => 'Sem categoria', 'quantidade' => 1],
+        ], $resumo->porCategoria->all());
+    }
+
+    public function test_estoque_vazio_nao_tem_categoria(): void
+    {
+        $this->assertTrue(ResumoEstoque::de($this->usuario)->porCategoria->isEmpty());
+    }
 }

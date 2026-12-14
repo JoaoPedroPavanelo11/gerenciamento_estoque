@@ -111,3 +111,31 @@
         @endif
     </div>
 </section>
+
+@if ($resumo->porCategoria->isNotEmpty())
+    <section aria-label="Produtos por categoria" class="{{ $card }} mb-8">
+        <div class="flex items-baseline justify-between">
+            <p class="{{ $rotulo }}">Produtos por categoria</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400">Clique para filtrar a lista</p>
+        </div>
+
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+            @foreach ($resumo->porCategoria as $item)
+                <li>
+                    <a href="{{ request()->fullUrlWithQuery(['categoria' => [$item['slug']]]) }}#produtos" @class([
+                        'flex h-full flex-col justify-between gap-1 rounded-lg border px-3 py-2 transition hover:border-blue-500',
+                        'border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950' => $categoria !== [$item['slug']],
+                        'border-blue-500 bg-blue-50 dark:bg-blue-950/40' => $categoria === [$item['slug']],
+                        'border-dashed text-gray-500 dark:text-gray-400' => $item['slug'] === \App\Models\Categoria::SEM_CATEGORIA,
+                    ])>
+                        <span class="truncate text-sm">{{ $item['nome'] }}</span>
+                        <span class="text-xl font-medium">
+                            {{ $numero($item['quantidade']) }}
+                            <span class="text-xs font-normal text-gray-500 dark:text-gray-400">{{ $produtosTexto($item['quantidade']) }}</span>
+                        </span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif

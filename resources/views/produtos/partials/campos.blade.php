@@ -20,6 +20,23 @@
     @enderror
 </div>
 
+<div class="flex flex-col gap-1.5">
+    <label for="categoria_id" class="text-sm font-medium">Categoria *</label>
+    <select id="categoria_id" name="categoria_id" required @class([
+            'rounded-xl border bg-white px-4 py-2.5 text-sm transition focus:outline-none focus:ring-4 dark:bg-gray-950',
+            'border-gray-300 focus:border-blue-500 focus:ring-blue-500/15 dark:border-gray-700' => ! $errors->has('categoria_id'),
+            'border-red-500 focus:ring-red-500/15' => $errors->has('categoria_id'),
+        ])>
+        <option value="" disabled @selected(! old('categoria_id', $produto?->categoria_id))>Escolha a categoria</option>
+        @foreach ($categorias as $categoria)
+            <option value="{{ $categoria->id }}" @selected(old('categoria_id', $produto?->categoria_id) == $categoria->id)>{{ $categoria->nome }}</option>
+        @endforeach
+    </select>
+    @error('categoria_id')
+        <p class="text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+    @enderror
+</div>
+
 <!-- Descrição -->
 <div class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between">

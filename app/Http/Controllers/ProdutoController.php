@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Categoria;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\MovimentacaoEstoque;
@@ -68,7 +69,7 @@ class ProdutoController extends Controller
 
     public function create()
     {
-        return view('produtos.create');
+        return view('produtos.create', ['categorias' => Categoria::todas()]);
     }
 
     public function store(Request $request, MovimentacaoEstoque $movimentacao)
@@ -103,7 +104,7 @@ class ProdutoController extends Controller
         // Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        return view('produtos.edit', compact('produto'));
+        return view('produtos.edit', ['produto' => $produto, 'categorias' => Categoria::todas()]);
     }
 
     public function update(Request $request, int $id)
@@ -169,6 +170,7 @@ class ProdutoController extends Controller
 
         $regras = [
             'nome' => 'required|string|max:255',
+            'categoria_id' => 'required|integer|exists:categorias,id',
             'preco' => 'required|numeric|min:0',
             'descricao' => 'nullable|string',
         ];
@@ -184,6 +186,10 @@ class ProdutoController extends Controller
                 // Isso aqui é para as mensagens de erro do formulario terem uma especificação
                 'nome.required' => 'Informe o nome do produto.',
                 'nome.max' => 'O nome pode ter no máximo 255 caracteres.',
+
+                'categoria_id.required' => 'Escolha a categoria do produto.',
+                'categoria_id.integer' => 'Escolha uma categoria da lista.',
+                'categoria_id.exists' => 'Escolha uma categoria da lista.',
 
                 'preco.required' => 'Informe o preço.',
                 'preco.numeric' => 'O preço precisa ser um valor válido (ex: 10,50).',
@@ -203,7 +209,7 @@ class ProdutoController extends Controller
     // Monta a tela de produtos de um dono (o proprio usuario ou outra empresa)
     private function listar(Request $request, Usuario $dono, bool $ehDono)
     {
-        $query = $dono->produtos();
+        $query = $dono->produtos()->with('categoria');
 
         $busca = is_string($request->input('busca')) ? $request->input('busca') : '';
 
@@ -227,6 +233,20 @@ class ProdutoController extends Controller
 
             if (in_array('baixo', $situacao)) {
                 $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
+            }
+        });
+
+        $categoria = $this->categoriasEscolhidas($request);
+
+        $query->where(function ($q) use ($categoria) {
+            $ids = Categoria::todas()->whereIn('slug', $categoria)->pluck('id');
+
+            if ($ids->isNotEmpty()) {
+                $q->orWhereIn('categoria_id', $ids);
+            }
+
+            if (in_array(Categoria::SEM_CATEGORIA, $categoria)) {
+                $q->orWhereNull('categoria_id');
             }
         });
 
@@ -267,11 +287,14 @@ class ProdutoController extends Controller
 
         // Conta no estoque inteiro, sem os filtros da tela
         $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
+        $produtosSemCategoria = $ehDono ? $dono->produtos()->semCategoriaComEstoque()->count() : 0;
 
         $resumo = ResumoEstoque::de($dono);
 
+        $categorias = Categoria::todas();
+
         return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'resumo', 'situacao', 'busca'
+            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'situacao', 'busca', 'categoria', 'categorias'
         ));
 
         // compact('produtos') pega a variavel $produtos e envia para view
@@ -283,6 +306,15 @@ class ProdutoController extends Controller
         $escolhidas = array_filter(Arr::wrap($request->input('situacao')), 'is_string');
 
         return array_values(array_intersect(['em_estoque', 'baixo', 'esgotado'], $escolhidas));
+    }
+
+    // Mesma blindagem da situação: só passam slugs que existem (e o "sem-categoria")
+    private function categoriasEscolhidas(Request $request): array
+    {
+        $escolhidas = array_filter(Arr::wrap($request->input('categoria')), 'is_string');
+        $validas = Categoria::todas()->pluck('slug')->push(Categoria::SEM_CATEGORIA)->all();
+
+        return array_values(array_intersect($validas, $escolhidas));
     }
 
     // Final do slider de preço: o produto mais caro do estoque, arredondado para cima

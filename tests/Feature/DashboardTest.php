@@ -125,4 +125,26 @@ class DashboardTest extends TestCase
         $this->actingAs($this->dono)->get('/produtos')
             ->assertSee('>Dashboard</a>', false);
     }
+
+    public function test_retangulos_das_categorias_filtram_a_lista(): void
+    {
+        $this->dono->produtos()->where('nome', 'Martelo')->update(['categoria_id' => $this->categoriaId('ferramentas')]);
+
+        $this->actingAs($this->dono)->get('/produtos')
+            ->assertSee('Produtos por categoria')
+            ->assertSee('categoria%5B0%5D=ferramentas#produtos', false)
+            ->assertSee('categoria%5B0%5D=sem-categoria#produtos', false);
+    }
+
+    public function test_visitante_tambem_ve_as_categorias(): void
+    {
+        $this->abrirComoVisitante()->assertSee('Produtos por categoria');
+    }
+
+    public function test_estoque_vazio_nao_mostra_as_categorias(): void
+    {
+        $novo = Usuario::create(['nome' => 'Nova', 'email' => 'nova@teste.com', 'telefone' => '3', 'password' => 'senha12345']);
+
+        $this->actingAs($novo)->get('/produtos')->assertDontSee('Produtos por categoria');
+    }
 }
