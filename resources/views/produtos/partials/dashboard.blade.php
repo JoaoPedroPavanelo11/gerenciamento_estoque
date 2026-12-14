@@ -3,6 +3,17 @@
     $produtosTexto = fn (int $quantidade) => $quantidade === 1 ? 'produto' : 'produtos';
     $card = 'flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900';
     $rotulo = 'text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400';
+
+    $fatias = collect([
+        ['situacao' => 'em_estoque', 'nome' => 'Em estoque', 'cor' => '#16a34a'],
+        ['situacao' => 'baixo', 'nome' => 'Estoque baixo', 'cor' => '#eab308'],
+        ['situacao' => 'esgotado', 'nome' => 'Esgotado', 'cor' => '#dc2626'],
+    ])->map(fn (array $fatia) => $fatia + [
+        'quantidade' => $resumo->porSituacao[$fatia['situacao']],
+        'url' => request()->fullUrlWithQuery(['situacao' => [$fatia['situacao']]]) . '#produtos',
+    ]);
+
+    $filtroAtual = request('situacao', []);
 @endphp
 
 <section aria-label="Resumo do estoque" class="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -67,5 +78,37 @@
             </div>
         @endforeach
 
+    </div>
+
+    <div class="{{ $card }}">
+        <p class="{{ $rotulo }}">Situação do estoque</p>
+
+        @if ($resumo->totalProdutos === 0)
+            <p class="text-sm text-gray-500 dark:text-gray-400">Cadastre produtos para ver o gráfico.</p>
+        @else
+            <div class="mx-auto w-full max-w-60">
+                <canvas id="grafico-situacao" data-fatias="{{ $fatias->values()->toJson() }}" role="img"
+                    aria-label="Gráfico de pizza com a situação dos produtos"></canvas>
+            </div>
+
+            <ul class="flex flex-col gap-1 text-sm">
+                @foreach ($fatias as $fatia)
+                    <li>
+                        <a href="{{ $fatia['url'] }}" @class([
+                            'flex items-center gap-2 rounded-md px-2 py-1 hover:bg-gray-100 dark:hover:bg-gray-800',
+                            'bg-gray-100 font-medium dark:bg-gray-800' => $filtroAtual === [$fatia['situacao']],
+                        ])>
+                            <span class="size-3 shrink-0 rounded-full" style="background-color: {{ $fatia['cor'] }}"></span>
+                            <span>{{ $fatia['nome'] }}</span>
+                            <span class="ml-auto text-gray-500 dark:text-gray-400">
+                                {{ $fatia['quantidade'] }} · {{ round($fatia['quantidade'] / $resumo->totalProdutos * 100) }}%
+                            </span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+
+            <p class="text-xs text-gray-500 dark:text-gray-400">Clique numa fatia para filtrar a lista.</p>
+        @endif
     </div>
 </section>

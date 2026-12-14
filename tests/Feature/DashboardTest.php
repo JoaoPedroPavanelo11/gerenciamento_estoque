@@ -89,6 +89,37 @@ class DashboardTest extends TestCase
             ->assertSeeInOrder(['Saídas', 'Hoje', '7', 'Semana', '7', 'Mês', '7']);
     }
 
+    public function test_grafico_recebe_as_tres_fatias_com_as_quantidades(): void
+    {
+        $this->dono->produtos()->create(['nome' => 'Prego', 'preco' => 1, 'quantidade' => 0]);
+
+        $html = $this->actingAs($this->dono)->get('/produtos')->assertSee('id="grafico-situacao"', false)->getContent();
+
+        preg_match('/data-fatias="([^"]+)"/', $html, $encontrado);
+        $fatias = json_decode(html_entity_decode($encontrado[1]), true);
+
+        $this->assertSame(['em_estoque', 'baixo', 'esgotado'], array_column($fatias, 'situacao'));
+        $this->assertSame([1, 1, 1], array_column($fatias, 'quantidade'));
+        $this->assertStringContainsString('situacao%5B0%5D=baixo', $fatias[1]['url']);
+    }
+
+    public function test_legenda_do_grafico_filtra_a_lista(): void
+    {
+        $resposta = $this->actingAs($this->dono)->get('/produtos?situacao[]=baixo');
+
+        $resposta->assertSee('Clique numa fatia para filtrar a lista.')
+            ->assertViewHas('produtos', fn ($produtos) => $produtos->pluck('nome')->all() === ['Parafuso']);
+    }
+
+    public function test_estoque_vazio_mostra_aviso_no_lugar_do_grafico(): void
+    {
+        $novo = Usuario::create(['nome' => 'Nova', 'email' => 'nova@teste.com', 'telefone' => '3', 'password' => 'senha12345']);
+
+        $this->actingAs($novo)->get('/produtos')
+            ->assertSee('Cadastre produtos para ver o gráfico.')
+            ->assertDontSee('id="grafico-situacao"', false);
+    }
+
     public function test_menu_mostra_dashboard(): void
     {
         $this->actingAs($this->dono)->get('/produtos')
