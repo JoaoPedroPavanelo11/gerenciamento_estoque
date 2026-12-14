@@ -23,7 +23,7 @@ class MovimentacaoTest extends TestCase
         $this->usuario = Usuario::create(['nome' => 'Loja', 'email' => 'loja@teste.com', 'telefone' => '1', 'password' => 'senha12345']);
 
         // Cadastro pela rota: já gera a movimentação de estoque inicial
-        $this->actingAs($this->usuario)->post('/produtos', ['nome' => 'Cimento', 'preco' => '40', 'quantidade' => 10, 'custo_unitario' => '25']);
+        $this->actingAs($this->usuario)->post('/produtos', ['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'preco' => '40', 'quantidade' => 10, 'custo_unitario' => '25']);
         $this->produto = Produto::firstOrFail();
     }
 

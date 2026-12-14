@@ -23,7 +23,7 @@ class HistoricoProdutoTest extends TestCase
 
     private function criarCimento(): Produto
     {
-        return $this->usuario->produtos()->create(['nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => 39, 'quantidade' => 5]);
+        return $this->usuario->produtos()->create(['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => 39, 'quantidade' => 5]);
     }
 
     private function ultimoRegistro(): HistoricoProduto
@@ -34,7 +34,7 @@ class HistoricoProdutoTest extends TestCase
     public function test_cadastro_gera_registro_com_as_especificacoes(): void
     {
         $this->actingAs($this->usuario)
-            ->post('/produtos', ['nome' => 'Areia', 'descricao' => 'Metro', 'preco' => '120,50', 'quantidade' => 8, 'custo_unitario' => '90,00']);
+            ->post('/produtos', ['categoria_id' => $this->categoriaId(), 'nome' => 'Areia', 'descricao' => 'Metro', 'preco' => '120,50', 'quantidade' => 8, 'custo_unitario' => '90,00']);
 
         $registro = $this->ultimoRegistro();
 
@@ -42,7 +42,7 @@ class HistoricoProdutoTest extends TestCase
         $this->assertSame('Areia', $registro->produto_nome);
         $this->assertSame($this->usuario->id, $registro->usuario_id);
         $this->assertNull($registro->antes);
-        $this->assertSame(['nome' => 'Areia', 'preco' => '120.50', 'custo_medio' => '90.0000', 'quantidade' => 8, 'descricao' => 'Metro'], $registro->depois);
+        $this->assertSame(['nome' => 'Areia', 'categoria_id' => $this->categoriaId(), 'preco' => '120.50', 'custo_medio' => '90.0000', 'quantidade' => 8, 'descricao' => 'Metro'], $registro->depois);
     }
 
     public function test_edicao_registra_so_os_campos_que_mudaram_com_antes_e_depois(): void
@@ -50,7 +50,7 @@ class HistoricoProdutoTest extends TestCase
         $cimento = $this->criarCimento();
 
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 40kg', 'preco' => '42,50']);
+            ->put("/produtos/{$cimento->id}", ['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'descricao' => 'Saco 40kg', 'preco' => '42,50']);
 
         $registro = $this->ultimoRegistro();
 
@@ -65,7 +65,7 @@ class HistoricoProdutoTest extends TestCase
         $cimento = $this->criarCimento();
 
         $this->actingAs($this->usuario)
-            ->put("/produtos/{$cimento->id}", ['nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => '39,00']);
+            ->put("/produtos/{$cimento->id}", ['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'descricao' => 'Saco 50kg', 'preco' => '39,00']);
 
         $this->assertSame(0, HistoricoProduto::where('acao', 'editado')->count());
     }
@@ -80,11 +80,21 @@ class HistoricoProdutoTest extends TestCase
 
         $this->assertSame('excluido', $registro->acao);
         $this->assertSame('Cimento', $registro->produto_nome);
-        $this->assertSame(['nome' => 'Cimento', 'preco' => '39.00', 'custo_medio' => '0.0000', 'quantidade' => 5, 'descricao' => 'Saco 50kg'], $registro->antes);
+        $this->assertSame(['nome' => 'Cimento', 'categoria_id' => $this->categoriaId(), 'preco' => '39.00', 'custo_medio' => '0.0000', 'quantidade' => 5, 'descricao' => 'Saco 50kg'], $registro->antes);
         $this->assertNull($registro->depois);
 
         // O historico do produto continua existindo depois que ele saiu da tabela produtos
         $this->assertSame(2, HistoricoProduto::where('produto_id', $cimento->id)->count());
+    }
+
+    public function test_troca_de_categoria_aparece_com_o_nome_da_categoria(): void
+    {
+        $cimento = $this->criarCimento();
+        $cimento->update(['categoria_id' => $this->categoriaId('material')]);
+
+        $this->actingAs($this->usuario)->get('/produtos/historico')
+            ->assertOk()
+            ->assertSeeInOrder(['Editado', 'Cimento', 'Categoria', 'Outros', 'Material']);
     }
 
     public function test_pagina_mostra_o_historico_com_comparativo_mais_recente_primeiro(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Categoria;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\MovimentacaoEstoque;
@@ -68,7 +69,7 @@ class ProdutoController extends Controller
 
     public function create()
     {
-        return view('produtos.create');
+        return view('produtos.create', ['categorias' => Categoria::todas()]);
     }
 
     public function store(Request $request, MovimentacaoEstoque $movimentacao)
@@ -103,7 +104,7 @@ class ProdutoController extends Controller
         // Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        return view('produtos.edit', compact('produto'));
+        return view('produtos.edit', ['produto' => $produto, 'categorias' => Categoria::todas()]);
     }
 
     public function update(Request $request, int $id)
@@ -169,6 +170,7 @@ class ProdutoController extends Controller
 
         $regras = [
             'nome' => 'required|string|max:255',
+            'categoria_id' => 'required|integer|exists:categorias,id',
             'preco' => 'required|numeric|min:0',
             'descricao' => 'nullable|string',
         ];
@@ -184,6 +186,10 @@ class ProdutoController extends Controller
                 // Isso aqui é para as mensagens de erro do formulario terem uma especificação
                 'nome.required' => 'Informe o nome do produto.',
                 'nome.max' => 'O nome pode ter no máximo 255 caracteres.',
+
+                'categoria_id.required' => 'Escolha a categoria do produto.',
+                'categoria_id.integer' => 'Escolha uma categoria da lista.',
+                'categoria_id.exists' => 'Escolha uma categoria da lista.',
 
                 'preco.required' => 'Informe o preço.',
                 'preco.numeric' => 'O preço precisa ser um valor válido (ex: 10,50).',
