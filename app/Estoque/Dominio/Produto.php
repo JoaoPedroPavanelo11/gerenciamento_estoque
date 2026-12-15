@@ -8,6 +8,16 @@ class Produto
         private int $quantidade,
         private float $custoMedio,
     ) {}
+
+    //Getters
+    public function quantidade(): int
+    {
+        return $this->quantidade;
+    }
+    public function custoMedio(): float
+    {
+        return $this->custoMedio;
+    }
     
     public function entrada(int $quantidade, float $custoUnitario): void
     {
