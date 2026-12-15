@@ -11,6 +11,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 ## O que o sistema faz
 
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
+- **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
 - **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
@@ -32,7 +33,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 
 ## Arquitetura
 
-As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters):
+As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters). O módulo `app/Conta`, com o e-mail de boas-vindas, segue a mesma divisão:
 
 ```
 app/Estoque/
@@ -59,6 +60,7 @@ Nem tudo passa pelo domínio, de propósito. As telas que só leem dados (listag
 
 Outros detalhes:
 
+- O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
 - Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.
@@ -81,6 +83,19 @@ Abra http://localhost:8000 e entre com a conta de demonstração:
 |---|---|
 | demo@estoque.test | senha12345 |
 
+### E-mails
+
+O `composer dev` já sobe a fila. Com `MAIL_MAILER=log` (o padrão do `.env.example`), o e-mail de boas-vindas não sai de verdade: ele aparece em `storage/logs/laravel.log`. Para enviar, troque no `.env` pelos dados de um SMTP (o Gmail funciona com uma senha de app):
+
+```env
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=seu-email@gmail.com
+MAIL_PASSWORD=senha-de-app
+MAIL_FROM_ADDRESS=seu-email@gmail.com
+```
+
 ### Com PostgreSQL
 
 No `.env`, comente `DB_CONNECTION=sqlite`, descomente o bloco do `pgsql` e rode:
@@ -96,9 +111,9 @@ php artisan migrate --seed
 composer test
 ```
 
-São cerca de 190 testes em duas frentes:
+São cerca de 200 testes em duas frentes:
 
-- `tests/Unit/Estoque`: domínio e casos de uso, sem banco e sem Laravel
+- `tests/Unit/Estoque` e `tests/Unit/Conta`: domínio e casos de uso, sem banco e sem Laravel
 - `tests/Feature`: as telas pelas rotas HTTP e os repositórios com o banco de verdade
 
 ## Autor
