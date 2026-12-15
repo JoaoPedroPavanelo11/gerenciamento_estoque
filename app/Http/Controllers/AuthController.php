@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Conta\Aplicacao\DarBoasVindas;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -45,7 +46,7 @@ class AuthController extends Controller
         return view('auth.cadastro');
     }
 
-    public function cadastrar(Request $request)
+    public function cadastrar(Request $request, DarBoasVindas $darBoasVindas)
     {
         $validated = $request->validate(
             [
@@ -69,6 +70,8 @@ class AuthController extends Controller
 
         // O cast 'hashed' do model já criptografa a senha
         $usuario = Usuario::create($validated);
+
+        $darBoasVindas->executar($usuario->nome, $usuario->email);
 
         Auth::login($usuario);
         $request->session()->regenerate();
