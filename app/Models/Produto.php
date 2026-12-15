@@ -59,13 +59,6 @@ class Produto extends Model
         return $this->hasMany(Movimentacao::class);
     }
 
-    public function informarCusto(float $custo): void
-    {
-        $this->custo_medio = $custo;
-        $this->custo_pendente = false;
-        $this->save();
-    }
-
     // Situacao do produto pela quantidade: 'esgotado' (0), 'baixo' (1 a 9) ou 'em_estoque' (10 ou mais)
     public function situacao(): string
     {

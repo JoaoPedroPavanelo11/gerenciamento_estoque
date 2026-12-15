@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Estoque\Aplicacao\CadastrarProduto;
 use App\Estoque\Aplicacao\RegistrarEntrada;
-use App\Estoque\Aplicacao\RegistrarEstoqueInicial;
 use App\Estoque\Aplicacao\RegistrarSaida;
 use App\Estoque\Dominio\Motivo;
 use App\Models\Categoria;
@@ -12,7 +12,7 @@ use Illuminate\Database\Seeder;
 
 class ProdutoSeeder extends Seeder
 {
-    public function run(Usuario $dono, RegistrarEstoqueInicial $estoqueInicial, RegistrarEntrada $entrada, RegistrarSaida $saida): void
+    public function run(Usuario $dono, CadastrarProduto $cadastrar, RegistrarEntrada $entrada, RegistrarSaida $saida): void
     {
         $produtos = [
             ['categoria' => 'eletronicos', 'nome' => 'Notebook Dell Inspiron 15', 'descricao' => 'Notebook com processador Intel Core i5, 8GB de RAM e SSD de 256GB.', 'preco' => 3499.90, 'custo' => 2800.00, 'quantidade' => 12],
@@ -33,22 +33,21 @@ class ProdutoSeeder extends Seeder
         $cadastrados = [];
 
         foreach ($produtos as $dados) {
-            $produto = $dono->produtos()->make(collect($dados)->except(['custo', 'categoria'])->all());
-            $produto->categoria_id = $categorias[$dados['categoria']];
-            $produto->custo_medio = $dados['custo'];
-            $produto->save();
-
-            if ($produto->quantidade > 0) {
-                $estoqueInicial->executar($produto->id);
-            }
-
-            $cadastrados[$dados['nome']] = $produto;
+            $cadastrados[$dados['nome']] = $cadastrar->executar(
+                usuarioId: $dono->id,
+                nome: $dados['nome'],
+                preco: $dados['preco'],
+                categoriaId: $categorias[$dados['categoria']],
+                descricao: $dados['descricao'],
+                quantidade: $dados['quantidade'],
+                custo: $dados['custo'],
+            );
         }
 
         // Algumas vendas e uma compra para o dashboard e o extrato não começarem vazios
-        $saida->executar($cadastrados['Mouse Logitech M170']->id, 12, Motivo::Venda, 59.90);
-        $saida->executar($cadastrados['SSD Kingston A400 480GB']->id, 8, Motivo::Venda, 249.90);
-        $saida->executar($cadastrados['Webcam Logitech C920']->id, 2, Motivo::Venda, 449.00);
-        $entrada->executar($cadastrados['Teclado Mecânico Redragon Kumara']->id, 10, Motivo::Compra, 145.00);
+        $saida->executar($cadastrados['Mouse Logitech M170']->id(), 12, Motivo::Venda, 59.90);
+        $saida->executar($cadastrados['SSD Kingston A400 480GB']->id(), 8, Motivo::Venda, 249.90);
+        $saida->executar($cadastrados['Webcam Logitech C920']->id(), 2, Motivo::Venda, 449.00);
+        $entrada->executar($cadastrados['Teclado Mecânico Redragon Kumara']->id(), 10, Motivo::Compra, 145.00);
     }
 }

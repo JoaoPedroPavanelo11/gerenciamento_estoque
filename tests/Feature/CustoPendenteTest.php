@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Estoque\Aplicacao\InformarCusto;
 use App\Models\HistoricoProduto;
 use App\Models\Movimentacao;
 use App\Models\Produto;
@@ -37,7 +38,7 @@ class CustoPendenteTest extends TestCase
 
     public function test_lista_sem_produtos_pendentes_nao_mostra_o_alerta(): void
     {
-        $this->produto->informarCusto(5);
+        app(InformarCusto::class)->executar($this->produto->id, 5);
 
         $this->actingAs($this->usuario)->get('/produtos')
             ->assertDontSee('sem custo informado')
@@ -98,7 +99,7 @@ class CustoPendenteTest extends TestCase
 
     public function test_produto_sem_pendencia_nao_aceita_correcao(): void
     {
-        $this->produto->informarCusto(5);
+        app(InformarCusto::class)->executar($this->produto->id, 5);
 
         $this->actingAs($this->usuario)
             ->put("/produtos/{$this->produto->id}/custo", ['custo' => '1'])
