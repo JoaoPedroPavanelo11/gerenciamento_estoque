@@ -1,58 +1,73 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 📦 Gerenciamento de Estoque
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web para pequenas empresas controlarem o estoque: cadastro de produtos por categoria, entradas e saídas com custo médio, histórico de alterações, dashboard e relatório em PDF.
 
-## About Laravel
+![Testes](https://github.com/JoaoPedroPavanelo11/gerenciamento_estoque/actions/workflows/testes.yml/badge.svg)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+<!-- TODO: print ou GIF do dashboard aqui -->
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## ✨ Funcionalidades
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Contas por empresa**: cadastro e login, e cada usuário vê só o próprio estoque
+- **Produtos**: cadastro, edição e exclusão, com categoria obrigatória (16 categorias), filtros e busca
+- **Movimentações**: entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário, que nunca deixa o saldo ficar negativo
+- **Custo médio ponderado**: recalculado a cada entrada, e o lucro aparece em cada venda
+- **Histórico**: registra quem mudou o quê e quando em cada produto
+- **Dashboard**: total de produtos e unidades, situação (em estoque, baixo, esgotado), produtos acabando, entradas e saídas, quantidade por categoria (Chart.js)
+- **Relatório em PDF**: você escolhe os produtos e gera o PDF (DomPDF)
+- **Acesso compartilhado**: outra empresa consulta seu estoque com uma **chave de acesso**, que você pode trocar quando quiser
+- **Tema claro e escuro**
 
-## Learning Laravel
+## 🛠️ Tecnologias
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Camada | Ferramentas |
+|---|---|
+| Back-end | PHP 8.3+, Laravel 13 |
+| Front-end | Blade, Tailwind CSS 4, Vite, Chart.js |
+| Banco | SQLite (padrão) ou PostgreSQL 15 via Docker |
+| Qualidade | PHPUnit (testes de feature), Laravel Pint, GitHub Actions |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## 🧠 Decisões técnicas
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- **Concorrência no saldo**: as movimentações rodam em `DB::transaction` com `lockForUpdate()`. Assim, duas vendas ao mesmo tempo não leem o mesmo saldo.
+- **Regra de negócio em Service**: `MovimentacaoEstoque` concentra entrada, saída e ajuste, e os controllers ficam enxutos.
+- **Histórico automático**: um `ProdutoObserver` registra as alterações sem o controller precisar lembrar disso.
+- **Segurança**: rate limit no login (5 tentativas por minuto) e na chave de acesso; rotas protegidas por `auth` e `guest`; IDs validados com `whereNumber`.
+- **CI**: cada PR roda o Pint e a suíte de testes no PHP 8.4 e 8.5.
 
-## Agentic Development
+## 🚀 Como rodar
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Pré-requisitos: PHP 8.3+, Composer, Node 22+
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/JoaoPedroPavanelo11/gerenciamento_estoque.git
+cd gerenciamento_estoque
+composer setup          # instala dependências, cria o .env, gera a chave, roda as migrations e o build
+php artisan db:seed     # cria a conta de demonstração com produtos
+composer dev
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Acesse http://localhost:8000 e entre com:
 
-## Contributing
+| E-mail | Senha |
+|---|---|
+| demo@estoque.test | senha12345 |
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Usando PostgreSQL (opcional)
 
-## Code of Conduct
+No `.env`, comente `DB_CONNECTION=sqlite`, descomente o bloco do `pgsql` e rode:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+docker compose up -d
+php artisan migrate --seed
+```
 
-## Security Vulnerabilities
+## 🧪 Testes
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+composer test
+```
 
-## License
+## 👤 Autor
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+João Pedro Pavanelo · [LinkedIn](TODO) · [GitHub](https://github.com/JoaoPedroPavanelo11)
