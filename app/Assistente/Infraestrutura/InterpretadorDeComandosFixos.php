@@ -63,7 +63,7 @@ final class InterpretadorDeComandosFixos implements InterpretadorDeMensagem
             return $this->cadastro($partes[1]);
         }
 
-        throw new MensagemNaoEntendida("Não entendi. ".self::AJUDA);
+        throw new MensagemNaoEntendida('Não entendi. '.self::AJUDA);
     }
 
     // "Areia fina, preço 10, custo 6,50, 8 unidades, categoria Material".
