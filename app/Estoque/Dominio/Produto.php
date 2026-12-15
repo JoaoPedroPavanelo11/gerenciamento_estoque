@@ -1,9 +1,9 @@
 <?php
+
 namespace App\Estoque\Dominio;
 
 class Produto
 {
-
     public function __construct(
         private int $id,
         private int $usuarioId,
@@ -13,19 +13,22 @@ class Produto
         private bool $custoPendente = false,
     ) {}
 
-    //Getters
+    // Getters
     public function id(): int
     {
         return $this->id;
     }
+
     public function quantidade(): int
     {
         return $this->quantidade;
     }
+
     public function custoMedio(): float
     {
         return $this->custoMedio;
     }
+
     public function custoPendente(): bool
     {
         return $this->custoPendente;
@@ -33,7 +36,7 @@ class Produto
 
     public function entrada(int $quantidade, Motivo $motivo, ?float $custoUnitario = null, ?string $observacao = null): Movimentacao
     {
-        if($quantidade <= 0){
+        if ($quantidade <= 0) {
             throw new \InvalidArgumentException('A quantidade precisa ser maior que zero.');
         }
 
@@ -48,16 +51,16 @@ class Produto
 
     public function saida(int $quantidade, Motivo $motivo, ?float $valorUnitario = null, ?string $observacao = null): Movimentacao
     {
-        if($quantidade <= 0){
+        if ($quantidade <= 0) {
             throw new \InvalidArgumentException('A quantidade precisa ser maior que zero.');
-        }else if($quantidade > $this->quantidade){
+        } elseif ($quantidade > $this->quantidade) {
             throw new SaldoInsuficiente("Saldo insuficiente: há apenas {$this->quantidade} unidades.");
         }
 
         $saldoAnterior = $this->quantidade;
 
         $this->quantidade = $this->quantidade - $quantidade;
-        if($this->quantidade === 0){
+        if ($this->quantidade === 0) {
             $this->custoPendente = false;
         }
 
@@ -93,7 +96,7 @@ class Produto
         return $this->movimentacao(TipoMovimentacao::Entrada, Motivo::EstoqueInicial, $this->quantidade, 0, $this->custoMedio, null, null);
     }
 
-    private function calculoCustoMedio (int $quantidade, float $custoUnitario): float
+    private function calculoCustoMedio(int $quantidade, float $custoUnitario): float
     {
         $valorEmEstoque = $this->quantidade * $this->custoMedio;
         $valorDaEntrada = $quantidade * $custoUnitario;

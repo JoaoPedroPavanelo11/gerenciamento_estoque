@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Unit\Estoque;
 
 use App\Estoque\Dominio\Motivo;
@@ -9,10 +10,10 @@ use PHPUnit\Framework\TestCase;
 
 class ProdutoTest extends TestCase
 {
-    public function test_entrada_recalcula_o_custo_medio():void
+    public function test_entrada_recalcula_o_custo_medio(): void
     {
         // 10 quantidades e 5 reais a unidade
-        $produto = $this->produto(10,5);
+        $produto = $this->produto(10, 5);
         $produto->entrada(10, Motivo::Compra, 15);
 
         $this->assertSame(20, $produto->quantidade());

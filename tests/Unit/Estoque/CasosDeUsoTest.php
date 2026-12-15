@@ -83,7 +83,8 @@ class CasosDeUsoTest extends TestCase
 
     /**
      * @template T
-     * @param class-string<T> $classe
+     *
+     * @param  class-string<T>  $classe
      * @return T
      */
     private function caso(string $classe): object
