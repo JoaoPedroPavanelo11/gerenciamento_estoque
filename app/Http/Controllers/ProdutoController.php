@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Estoque\Aplicacao\RegistrarEstoqueInicial;
 use App\Models\Categoria;
 use App\Models\Produto;
 use App\Models\Usuario;
-use App\Services\MovimentacaoEstoque;
 use App\Services\ResumoEstoque;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -72,18 +72,18 @@ class ProdutoController extends Controller
         return view('produtos.create', ['categorias' => Categoria::todas()]);
     }
 
-    public function store(Request $request, MovimentacaoEstoque $movimentacao)
+    public function store(Request $request, RegistrarEstoqueInicial $estoqueInicial)
     {
         $validated = $this->validarProduto($request, comQuantidade: true);
         $custo = (float) Arr::pull($validated, 'custo_unitario');
 
-        $produto = DB::transaction(function () use ($request, $validated, $custo, $movimentacao) {
+        $produto = DB::transaction(function () use ($request, $validated, $custo, $estoqueInicial) {
             $produto = $request->user()->produtos()->make($validated);
             $produto->custo_medio = $custo;
             $produto->save();
 
             if ($produto->quantidade > 0) {
-                $movimentacao->estoqueInicial($produto, $custo);
+                $estoqueInicial->executar($produto->id);
             }
 
             return $produto;
