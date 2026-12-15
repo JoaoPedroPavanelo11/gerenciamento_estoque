@@ -6,7 +6,396 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme {
+/*
+ * Cores do sistema: cada nome aponta para uma variável que muda com o tema.
+ * Ex.: bg-fundo, text-tinta, border-linha, text-marca. No escuro elas trocam sozinhas.
+ */
+:root {
+    --c-fundo: #f4f3f0;
+    --c-superficie: #ffffff;
+    --c-tinta: #171717;
+    --c-suave: #474641;
+    --c-linha: #dcdad4;
+    --c-marca: #0f4d3c;
+    --c-marca-clara: #6a9a88;
+    --c-sobre-marca: #ffffff;
+    --c-ok: #1d7a4e;
+    --c-baixo: #87530a;
+    --c-esgotado: #b8352a;
+    --c-faixa: #161716;
+    color-scheme: light;
+}
+
+.dark {
+    --c-fundo: #111211;
+    --c-superficie: #1a1b1a;
+    --c-tinta: #ecebe6;
+    --c-suave: #bdbcb5;
+    --c-linha: #2c2e2c;
+    --c-marca: #86c8aa;
+    --c-marca-clara: #c3e3d3;
+    --c-sobre-marca: #0d2a20;
+    --c-ok: #5fcf95;
+    --c-baixo: #e8b45a;
+    --c-esgotado: #f08a7e;
+    --c-faixa: #0a0b0a;
+    color-scheme: dark;
+}
+
+@theme inline {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    --color-fundo: var(--c-fundo);
+    --color-superficie: var(--c-superficie);
+    --color-tinta: var(--c-tinta);
+    --color-suave: var(--c-suave);
+    --color-linha: var(--c-linha);
+    --color-marca: var(--c-marca);
+    --color-marca-clara: var(--c-marca-clara);
+    --color-sobre-marca: var(--c-sobre-marca);
+    --color-ok: var(--c-ok);
+    --color-baixo: var(--c-baixo);
+    --color-esgotado: var(--c-esgotado);
+    --color-faixa: var(--c-faixa);
+}
+
+@layer base {
+    html {
+        background: var(--c-fundo);
+        color: var(--c-tinta);
+        -webkit-font-smoothing: antialiased;
+        scroll-padding-top: 5rem;
+    }
+
+    /* Anel de foco visível em tudo que se navega pelo teclado */
+    :focus-visible {
+        outline: 2px solid var(--c-marca);
+        outline-offset: 3px;
+        border-radius: 6px;
+    }
+}
+
+@layer components {
+    /* Títulos em serifa, como na referência */
+    .titulo {
+        font-family: var(--font-serif);
+        font-weight: 400;
+        letter-spacing: -0.02em;
+        line-height: 1.02;
+    }
+
+    /* A palavra em itálico e verde dentro do título */
+    .destaque {
+        font-style: italic;
+        background: linear-gradient(100deg, var(--c-marca-clara), var(--c-marca) 70%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        padding-right: 0.1em;
+        margin-right: -0.08em;
+    }
+
+    /* Botões: um cheio e um de contorno. Sobem 1px no hover e "afundam" no clique */
+    .botao,
+    .botao-contorno {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 48px;
+        padding: 0 1.6rem;
+        border-radius: 999px;
+        font-size: 1rem;
+        transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .botao {
+        background: var(--c-marca);
+        color: var(--c-sobre-marca);
+        font-weight: 500;
+    }
+
+    .botao:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px -10px var(--c-marca);
+    }
+
+    .botao-contorno {
+        border: 1px solid currentColor;
+        color: var(--c-marca);
+        font-family: var(--font-serif);
+        font-style: italic;
+        font-size: 1.2rem;
+    }
+
+    .botao-contorno:hover {
+        transform: translateY(-1px);
+        background: var(--c-marca);
+        border-color: var(--c-marca);
+        color: var(--c-sobre-marca);
+    }
+
+    .botao:active,
+    .botao-contorno:active {
+        transform: translateY(1px) scale(0.98);
+    }
+
+    /* Link com sublinhado que "desenha" no hover */
+    .link-traco {
+        background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+        transition: background-size 0.3s ease;
+    }
+
+    .link-traco:hover {
+        background-size: 100% 1px;
+    }
+
+    /* Foto que dá um zoom leve dentro da moldura */
+    .foto-zoom {
+        overflow: hidden;
+    }
+
+    .foto-zoom img {
+        transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    .foto-zoom:hover img {
+        transform: scale(1.03);
+    }
+
+    /* Card com link: sobe 2px */
+    .card-sobe {
+        transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card-sobe:hover {
+        transform: translateY(-2px);
+        border-color: var(--c-marca);
+    }
+
+    /* ---------- Peças das telas do sistema ---------- */
+
+    /* Botão menor, para listas e cartões (junta com .botao ou .botao-contorno) */
+    .botao-p {
+        min-height: 40px;
+        padding: 0 1.1rem;
+        font-size: 0.9rem;
+    }
+
+    .botao-contorno.botao-p {
+        font-size: 1.02rem;
+    }
+
+    .botao-perigo {
+        background: var(--c-esgotado);
+        color: #fff;
+    }
+
+    .botao:disabled {
+        cursor: not-allowed;
+        opacity: 0.45;
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* Campo de formulário */
+    .campo {
+        width: 100%;
+        min-height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--c-linha);
+        background: var(--c-superficie);
+        padding: 0.55rem 1rem;
+        font-size: 0.95rem;
+        color: var(--c-tinta);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .campo::placeholder {
+        color: color-mix(in srgb, var(--c-suave) 70%, transparent);
+    }
+
+    .campo:focus {
+        outline: none;
+        border-color: var(--c-marca);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-marca) 16%, transparent);
+    }
+
+    .campo-erro {
+        border-color: var(--c-esgotado);
+    }
+
+    .rotulo {
+        font-size: 0.85rem;
+        color: var(--c-suave);
+    }
+
+    .texto-erro {
+        font-size: 0.8rem;
+        color: var(--c-esgotado);
+    }
+
+    /* Cartão branco com borda fina */
+    .cartao {
+        border-radius: 20px;
+        border: 1px solid var(--c-linha);
+        background: var(--c-superficie);
+        padding: 1.25rem;
+    }
+
+    .cartao-titulo {
+        font-size: 0.72rem;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--c-suave);
+    }
+
+    /* Link de texto no verde da marca */
+    .link {
+        color: var(--c-marca);
+        text-decoration: underline;
+        text-decoration-color: color-mix(in srgb, var(--c-marca) 35%, transparent);
+        text-underline-offset: 3px;
+        transition: text-decoration-color 0.2s ease;
+    }
+
+    .link:hover {
+        text-decoration-color: currentColor;
+    }
+
+    /* Etiquetas de situação */
+    .etiqueta {
+        display: inline-flex;
+        align-items: center;
+        flex-shrink: 0;
+        border-radius: 999px;
+        padding: 0.18rem 0.65rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--cor, var(--c-suave));
+        background: color-mix(in srgb, var(--cor, var(--c-suave)) 13%, transparent);
+    }
+
+    .etiqueta-ok { --cor: var(--c-ok); }
+    .etiqueta-baixo { --cor: var(--c-baixo); }
+    .etiqueta-esgotado { --cor: var(--c-esgotado); }
+    .etiqueta-marca { --cor: var(--c-marca); }
+
+    /* Avisos: amarelo (atenção), verde (deu certo), vermelho (erro) */
+    .aviso,
+    .sucesso,
+    .falha {
+        border-radius: 16px;
+        border: 1px solid color-mix(in srgb, var(--cor) 35%, transparent);
+        background: color-mix(in srgb, var(--cor) 9%, var(--c-superficie));
+        padding: 0.9rem 1.1rem;
+        font-size: 0.92rem;
+        color: var(--c-tinta);
+    }
+
+    .aviso { --cor: var(--c-baixo); }
+    .sucesso { --cor: var(--c-ok); }
+    .falha { --cor: var(--c-esgotado); }
+
+    /* Título das telas do sistema */
+    .titulo-pagina {
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: clamp(2.1rem, 3.2vw, 2.9rem);
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+    }
+
+    /* Link "voltar" no topo das telas */
+    .voltar {
+        display: inline-flex;
+        min-height: 32px;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.9rem;
+        color: var(--c-suave);
+        transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .voltar:hover {
+        color: var(--c-tinta);
+        transform: translateX(-2px);
+    }
+
+    /* O container da página: as mesmas margens na esquerda e na direita em todas as seções */
+    .wrap {
+        width: min(100% - 48px, 1280px);
+        margin-inline: auto;
+    }
+
+    @media (min-width: 768px) {
+        .wrap {
+            width: min(100% - 96px, 1280px);
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .wrap {
+            width: min(100% - 160px, 1280px);
+        }
+    }
+
+    /* Uma seção por tela: no celular ela cresce se precisar; no computador tem a altura exata da tela */
+    .tela {
+        min-height: 100svh;
+        padding-block: 112px 72px;
+    }
+
+    @media (min-width: 1024px) {
+        .tela {
+            height: 100svh;
+        }
+    }
+}
+
+/* Entrada do topo da página: cada peça sobe e aparece uma vez, em sequência */
+@keyframes entrar {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+}
+
+[data-entrar] > * {
+    animation: entrar 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+[data-entrar] > *:nth-child(2) { animation-delay: 0.08s; }
+[data-entrar] > *:nth-child(3) { animation-delay: 0.16s; }
+[data-entrar] > *:nth-child(4) { animation-delay: 0.24s; }
+[data-entrar] > *:nth-child(5) { animation-delay: 0.32s; }
+
+/* Cursor piscando da palavra que se escreve sozinha */
+@keyframes piscar {
+    50% {
+        opacity: 0;
+    }
+}
+
+.cursor-digitando {
+    display: inline-block;
+    width: 2px;
+    height: 0.8em;
+    margin-left: 0.04em;
+    vertical-align: -0.04em;
+    background: var(--c-marca);
+    animation: piscar 1s steps(1) infinite;
+}
+
+/* Quem pediu menos movimento no sistema não vê animação nenhuma */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
 }
