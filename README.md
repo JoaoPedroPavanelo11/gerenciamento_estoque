@@ -1,59 +1,87 @@
-# 📦 Gerenciamento de Estoque
-
-Sistema web para pequenas empresas controlarem o estoque: cadastro de produtos por categoria, entradas e saídas com custo médio, histórico de alterações, dashboard e relatório em PDF.
+# Gerenciamento de Estoque
 
 ![Testes](https://github.com/JoaoPedroPavanelo11/gerenciamento_estoque/actions/workflows/testes.yml/badge.svg)
 
+Sistema web para pequenas empresas controlarem o estoque. Dá pra cadastrar produtos por categoria, registrar entradas e saídas com custo médio, ver o lucro de cada venda, acompanhar o histórico de alterações e gerar relatório em PDF.
+
+Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma loja de verdade precisaria. Depois reescrevi o núcleo usando arquitetura hexagonal (explico mais abaixo).
+
 <!-- TODO: print ou GIF do dashboard aqui -->
 
-## ✨ Funcionalidades
+## O que o sistema faz
 
-- **Contas por empresa**: cadastro e login, e cada usuário vê só o próprio estoque
-- **Produtos**: cadastro, edição e exclusão, com categoria obrigatória (16 categorias), filtros e busca
-- **Movimentações**: entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário, que nunca deixa o saldo ficar negativo
-- **Custo médio ponderado**: recalculado a cada entrada, e o lucro aparece em cada venda
-- **Histórico**: registra quem mudou o quê e quando em cada produto
-- **Dashboard**: total de produtos e unidades, situação (em estoque, baixo, esgotado), produtos acabando, entradas e saídas, quantidade por categoria (Chart.js)
-- **Relatório em PDF**: você escolhe os produtos e gera o PDF (DomPDF)
-- **Acesso compartilhado**: outra empresa consulta seu estoque com uma **chave de acesso**, que você pode trocar quando quiser
-- **Tema claro e escuro**
+- **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
+- **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
+- **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
+- **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
+- **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
+- **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
+- **Relatório em PDF:** você escolhe os produtos e baixa o relatório.
+- **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
+- Tema claro e escuro.
 
-## 🛠️ Tecnologias
+## Tecnologias
 
-| Camada | Ferramentas |
+| | |
 |---|---|
 | Back-end | PHP 8.3+, Laravel 13 |
 | Front-end | Blade, Tailwind CSS 4, Vite, Chart.js |
-| Banco | SQLite (padrão) ou PostgreSQL 15 via Docker |
-| Qualidade | PHPUnit (testes de feature), Laravel Pint, GitHub Actions |
+| Banco | SQLite por padrão, ou PostgreSQL 15 com Docker |
+| PDF | DomPDF |
+| Qualidade | PHPUnit, Laravel Pint, GitHub Actions |
 
-## 🧠 Decisões técnicas
+## Arquitetura
 
-- **Concorrência no saldo**: as movimentações rodam em `DB::transaction` com `lockForUpdate()`. Assim, duas vendas ao mesmo tempo não leem o mesmo saldo.
-- **Regra de negócio em Service**: `MovimentacaoEstoque` concentra entrada, saída e ajuste, e os controllers ficam enxutos.
-- **Histórico automático**: um `ProdutoObserver` registra as alterações sem o controller precisar lembrar disso.
-- **Segurança**: rate limit no login (5 tentativas por minuto) e na chave de acesso; rotas protegidas por `auth` e `guest`; IDs validados com `whereNumber`.
-- **CI**: cada PR roda o Pint e a suíte de testes no PHP 8.4 e 8.5.
+As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters):
 
-## 🚀 Como rodar
+```
+app/Estoque/
+├── Dominio/          regras de negócio em PHP puro, sem nada do Laravel
+│   └── Portas/       interfaces do que o domínio precisa (repositórios, transação)
+├── Aplicacao/        casos de uso: CadastrarProduto, RegistrarSaida, InformarCusto...
+└── Infraestrutura/   implementações com Eloquent e DB::transaction
+```
 
-Pré-requisitos: PHP 8.3+, Composer, Node 22+
+Um exemplo de como uma venda passa pelas camadas:
+
+1. O `MovimentacaoController` valida o formulário e chama o caso de uso `RegistrarSaida`.
+2. O caso de uso abre uma transação e busca o produto pelo repositório, travando a linha para duas vendas simultâneas não lerem o mesmo saldo.
+3. O `Produto` do domínio confere se há saldo, baixa a quantidade e devolve a `Movimentacao` com o saldo de antes e o de depois.
+4. O repositório Eloquent grava tudo. Se faltar saldo, o domínio lança `SaldoInsuficiente` e o controller devolve a mensagem para o formulário.
+
+O que me fez gostar dessa separação:
+
+- A conta do custo médio, a regra de saldo insuficiente e a do custo pendente são testadas sem banco, em milissegundos.
+- Os casos de uso também são testados sem banco, com repositórios em memória.
+- O repositório deixa claro no próprio contrato o que entra no histórico (`salvar`) e o que não entra (`atualizarSaldo`, usado pela movimentação, que já tem o extrato).
+
+Nem tudo passa pelo domínio, de propósito. As telas que só leem dados (listagem, dashboard, extrato, relatório) consultam o Eloquent direto, e o login continua com o que o Laravel já oferece. A arquitetura ficou onde existe regra para proteger.
+
+Outros detalhes:
+
+- O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
+- O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
+- Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.
+
+## Como rodar
+
+Você vai precisar de PHP 8.3+, Composer e Node 22+.
 
 ```bash
 git clone https://github.com/JoaoPedroPavanelo11/gerenciamento_estoque.git
 cd gerenciamento_estoque
-composer setup          # instala dependências, cria o .env, gera a chave, roda as migrations e o build
-php artisan db:seed     # cria a conta de demonstração com produtos
+composer setup          # dependências, .env, chave, migrations e build do front
+php artisan db:seed     # conta de demonstração com alguns produtos
 composer dev
 ```
 
-Acesse http://localhost:8000 e entre com:
+Abra http://localhost:8000 e entre com a conta de demonstração:
 
 | E-mail | Senha |
 |---|---|
 | demo@estoque.test | senha12345 |
 
-### Usando PostgreSQL (opcional)
+### Com PostgreSQL
 
 No `.env`, comente `DB_CONNECTION=sqlite`, descomente o bloco do `pgsql` e rode:
 
@@ -62,12 +90,18 @@ docker compose up -d
 php artisan migrate --seed
 ```
 
-## 🧪 Testes
+## Testes
 
 ```bash
 composer test
 ```
 
-## 👤 Autor
+São cerca de 190 testes em duas frentes:
 
-João Pedro Pavanelo · [LinkedIn](TODO) · [GitHub](https://github.com/JoaoPedroPavanelo11)
+- `tests/Unit/Estoque`: domínio e casos de uso, sem banco e sem Laravel
+- `tests/Feature`: as telas pelas rotas HTTP e os repositórios com o banco de verdade
+
+## Autor
+
+João Pedro Pavanelo · [GitHub](https://github.com/JoaoPedroPavanelo11)
+<!-- TODO: link do LinkedIn -->
