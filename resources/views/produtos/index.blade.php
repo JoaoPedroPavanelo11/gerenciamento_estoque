@@ -290,6 +290,10 @@
             </dialog>
         @endif
 
+        @if ($ehDono)
+            @include('produtos.partials.assistente')
+        @endif
+
 @endsection
 
 @push('scripts')
