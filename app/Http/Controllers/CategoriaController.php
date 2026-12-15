@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Estoque\Aplicacao\OrganizarCategorias;
 use App\Models\Categoria;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class CategoriaController extends Controller
 {
@@ -21,7 +21,7 @@ class CategoriaController extends Controller
     }
 
     // Recebe categorias[id do produto] = id da categoria. Produto deixado em branco continua pendente
-    public function salvar(Request $request)
+    public function salvar(Request $request, OrganizarCategorias $organizar)
     {
         $dados = $request->validate(
             [
@@ -41,20 +41,11 @@ class CategoriaController extends Controller
             return back()->withErrors(['categorias' => 'Escolha a categoria de pelo menos um produto.']);
         }
 
-        // Só produtos do próprio usuário e ainda sem categoria: id de outra empresa é ignorado
-        $produtos = $request->user()->produtos()
-            ->whereNull('categoria_id')
-            ->whereIn('id', $escolhas->keys())
-            ->get();
+        $total = $organizar->executar(
+            $request->user()->id,
+            $escolhas->mapWithKeys(fn ($categoriaId, $produtoId) => [(int) $produtoId => (int) $categoriaId])->all(),
+        );
 
-        DB::transaction(function () use ($produtos, $escolhas) {
-            foreach ($produtos as $produto) {
-                $produto->categoria_id = (int) $escolhas[$produto->id];
-                $produto->save();
-            }
-        });
-
-        $total = $produtos->count();
         $msg = $total === 1 ? '1 produto organizado.' : "{$total} produtos organizados.";
 
         if ($request->user()->produtos()->semCategoriaComEstoque()->exists()) {
