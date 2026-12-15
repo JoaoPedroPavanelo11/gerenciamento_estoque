@@ -5,18 +5,66 @@ namespace App\Estoque\Dominio;
 class Produto
 {
     public function __construct(
-        private int $id,
+        private ?int $id,
         private int $usuarioId,
         private string $nome,
         private int $quantidade,
         private float $custoMedio,
         private bool $custoPendente = false,
+        private float $preco = 0.0,
+        private ?string $descricao = null,
+        private ?int $categoriaId = null,
     ) {}
+
+    public static function cadastrar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo): self
+    {
+        if ($quantidade < 0) {
+            throw new \InvalidArgumentException('A quantidade não pode ser negativa.');
+        }
+
+        if ($custo < 0) {
+            throw new \InvalidArgumentException('O custo não pode ser negativo.');
+        }
+
+        self::validarDados($nome, $preco);
+
+        return new self(null, $usuarioId, $nome, $quantidade, $custo, false, $preco, $descricao, $categoriaId);
+    }
 
     // Getters
     public function id(): int
     {
-        return $this->id;
+        return $this->id ?? throw new \LogicException('O produto ainda não foi salvo.');
+    }
+
+    public function usuarioId(): int
+    {
+        return $this->usuarioId;
+    }
+
+    public function nome(): string
+    {
+        return $this->nome;
+    }
+
+    public function preco(): float
+    {
+        return $this->preco;
+    }
+
+    public function descricao(): ?string
+    {
+        return $this->descricao;
+    }
+
+    public function categoriaId(): ?int
+    {
+        return $this->categoriaId;
+    }
+
+    public function temCategoria(): bool
+    {
+        return $this->categoriaId !== null;
     }
 
     public function quantidade(): int
@@ -32,6 +80,40 @@ class Produto
     public function custoPendente(): bool
     {
         return $this->custoPendente;
+    }
+
+    // A quantidade fica de fora: o estoque só muda por movimentação
+    public function editar(string $nome, float $preco, int $categoriaId, ?string $descricao): void
+    {
+        self::validarDados($nome, $preco);
+
+        $this->nome = $nome;
+        $this->preco = $preco;
+        $this->categoriaId = $categoriaId;
+        $this->descricao = $descricao;
+    }
+
+    public function informarCusto(float $custo): void
+    {
+        if (! $this->custoPendente) {
+            throw new CustoJaInformado("O custo de {$this->nome} já foi informado.");
+        }
+
+        if ($custo < 0) {
+            throw new \InvalidArgumentException('O custo não pode ser negativo.');
+        }
+
+        $this->custoMedio = $custo;
+        $this->custoPendente = false;
+    }
+
+    public function definirCategoria(int $categoriaId): void
+    {
+        if ($this->temCategoria()) {
+            throw new \DomainException("{$this->nome} já tem categoria.");
+        }
+
+        $this->categoriaId = $categoriaId;
     }
 
     public function entrada(int $quantidade, Motivo $motivo, ?float $custoUnitario = null, ?string $observacao = null): Movimentacao
@@ -107,7 +189,7 @@ class Produto
     private function movimentacao(TipoMovimentacao $tipo, Motivo $motivo, int $quantidade, int $saldoAnterior, float $custoUnitario, ?float $valorUnitario, ?string $observacao): Movimentacao
     {
         return new Movimentacao(
-            $this->id,
+            $this->id(),
             $this->usuarioId,
             $this->nome,
             $tipo,
@@ -119,5 +201,16 @@ class Produto
             $valorUnitario,
             $observacao,
         );
+    }
+
+    private static function validarDados(string $nome, float $preco): void
+    {
+        if (trim($nome) === '') {
+            throw new \InvalidArgumentException('Informe o nome do produto.');
+        }
+
+        if ($preco < 0) {
+            throw new \InvalidArgumentException('O preço não pode ser negativo.');
+        }
     }
 }

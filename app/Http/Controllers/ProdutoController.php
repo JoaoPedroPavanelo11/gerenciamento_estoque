@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Estoque\Aplicacao\RegistrarEstoqueInicial;
+use App\Estoque\Aplicacao\CadastrarProduto;
+use App\Estoque\Aplicacao\EditarProduto;
+use App\Estoque\Aplicacao\ExcluirProduto;
+use App\Estoque\Aplicacao\InformarCusto;
 use App\Models\Categoria;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\ResumoEstoque;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 class ProdutoController extends Controller
 {
@@ -72,26 +74,23 @@ class ProdutoController extends Controller
         return view('produtos.create', ['categorias' => Categoria::todas()]);
     }
 
-    public function store(Request $request, RegistrarEstoqueInicial $estoqueInicial)
+    public function store(Request $request, CadastrarProduto $cadastrar)
     {
-        $validated = $this->validarProduto($request, comQuantidade: true);
-        $custo = (float) Arr::pull($validated, 'custo_unitario');
+        $dados = $this->validarProduto($request, comQuantidade: true);
 
-        $produto = DB::transaction(function () use ($request, $validated, $custo, $estoqueInicial) {
-            $produto = $request->user()->produtos()->make($validated);
-            $produto->custo_medio = $custo;
-            $produto->save();
-
-            if ($produto->quantidade > 0) {
-                $estoqueInicial->executar($produto->id);
-            }
-
-            return $produto;
-        });
+        $produto = $cadastrar->executar(
+            usuarioId: $request->user()->id,
+            nome: $dados['nome'],
+            preco: (float) $dados['preco'],
+            categoriaId: (int) $dados['categoria_id'],
+            descricao: $dados['descricao'] ?? null,
+            quantidade: (int) $dados['quantidade'],
+            custo: (float) $dados['custo_unitario'],
+        );
 
         if ($request->input('acao') === 'salvar_e_novo') {
             return redirect('/produtos/create')
-                ->with('msg', "\"{$produto->nome}\" cadastrado! Cadastre o próximo.");
+                ->with('msg', "\"{$produto->nome()}\" cadastrado! Cadastre o próximo.");
         }
 
         return redirect('/produtos')->with('msg', 'Produto cadastrado com sucesso!');
@@ -107,36 +106,38 @@ class ProdutoController extends Controller
         return view('produtos.edit', ['produto' => $produto, 'categorias' => Categoria::todas()]);
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request, int $id, EditarProduto $editar)
     {
         // Busca antes de validar: se o produto nao for do usuario, nem chega a validar
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        // A quantidade fica de fora: na edição o estoque so muda pela tela de movimentação
-        $validated = $this->validarProduto($request, comQuantidade: false);
+        $dados = $this->validarProduto($request, comQuantidade: false);
 
-        // So chega aqui se tudo passou na validação.
-        // Se der erro, o Laravel volta para o formulario e o produto continua como estava no banco
-        $produto->update($validated);
+        $editado = $editar->executar(
+            produtoId: $produto->id,
+            nome: $dados['nome'],
+            preco: (float) $dados['preco'],
+            categoriaId: (int) $dados['categoria_id'],
+            descricao: array_key_exists('descricao', $dados) ? $dados['descricao'] : $produto->descricao,
+        );
 
-        return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi alterado com sucesso!");
+        return redirect('/produtos')->with('msg', "\"{$editado->nome()}\" foi alterado com sucesso!");
     }
 
     // Exclui o produto de vez. A confirmação ("Sim, excluir") acontece antes, no aviso da tela
-    public function destroy(Request $request, int $id)
+    public function destroy(Request $request, int $id, ExcluirProduto $excluir)
     {
         // Mesma regra do edit/update: so acha o produto se ele for do usuario logado
         // Produto de outro usuario (ou que nao existe) retorna 404 e nada é apagado
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        $produto->delete();
+        $excluir->executar($produto->id);
 
-        // O objeto continua na memoria depois do delete, então ainda da para usar o nome na mensagem
         return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
     }
 
     // Produto antigo que entrou com custo 0: o dono informa o custo real das unidades em estoque
-    public function informarCusto(Request $request, int $id)
+    public function informarCusto(Request $request, int $id, InformarCusto $informarCusto)
     {
         $produto = $request->user()->produtos()->where('custo_pendente', true)->findOrFail($id);
 
@@ -152,7 +153,7 @@ class ProdutoController extends Controller
             ]
         );
 
-        $produto->informarCusto((float) $dados['custo']);
+        $informarCusto->executar($produto->id, (float) $dados['custo']);
 
         return redirect("/produtos/{$produto->id}/movimentacoes")
             ->with('msg', 'Custo informado. O lucro das próximas vendas já usa esse valor.');

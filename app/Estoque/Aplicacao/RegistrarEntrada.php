@@ -23,7 +23,7 @@ final class RegistrarEntrada
 
             $movimentacao = $produto->entrada($quantidade, $motivo, $custoUnitario, $observacao);
 
-            $this->produtos->salvar($produto);
+            $this->produtos->atualizarSaldo($produto);
             $this->movimentacoes->registrar($movimentacao);
 
             return $movimentacao;

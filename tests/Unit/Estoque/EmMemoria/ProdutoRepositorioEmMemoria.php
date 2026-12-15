@@ -11,10 +11,16 @@ class ProdutoRepositorioEmMemoria implements ProdutoRepositorio
     /** @var array<int, Produto> */
     private array $produtos = [];
 
+    /** @var list<int> */
+    public array $salvosComHistorico = [];
+
+    private int $proximoId = 1;
+
     public function __construct(Produto ...$produtos)
     {
         foreach ($produtos as $produto) {
             $this->produtos[$produto->id()] = $produto;
+            $this->proximoId = max($this->proximoId, $produto->id() + 1);
         }
     }
 
@@ -28,13 +34,43 @@ class ProdutoRepositorioEmMemoria implements ProdutoRepositorio
         return clone $this->produtos[$id];
     }
 
+    public function adicionar(Produto $produto): Produto
+    {
+        $salvo = new Produto(
+            $this->proximoId++,
+            $produto->usuarioId(),
+            $produto->nome(),
+            $produto->quantidade(),
+            $produto->custoMedio(),
+            $produto->custoPendente(),
+            $produto->preco(),
+            $produto->descricao(),
+            $produto->categoriaId(),
+        );
+
+        $this->produtos[$salvo->id()] = clone $salvo;
+
+        return $salvo;
+    }
+
     public function salvar(Produto $produto): void
+    {
+        $this->produtos[$produto->id()] = clone $produto;
+        $this->salvosComHistorico[] = $produto->id();
+    }
+
+    public function atualizarSaldo(Produto $produto): void
     {
         $this->produtos[$produto->id()] = clone $produto;
     }
 
-    public function buscar(int $id): Produto
+    public function remover(int $id): void
     {
-        return $this->produtos[$id];
+        unset($this->produtos[$id]);
+    }
+
+    public function buscar(int $id): ?Produto
+    {
+        return $this->produtos[$id] ?? null;
     }
 }

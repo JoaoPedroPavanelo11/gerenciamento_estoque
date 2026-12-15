@@ -2,6 +2,7 @@
 
 namespace Tests\Unit\Estoque;
 
+use App\Estoque\Dominio\CustoJaInformado;
 use App\Estoque\Dominio\Motivo;
 use App\Estoque\Dominio\Produto;
 use App\Estoque\Dominio\SaldoInsuficiente;
@@ -153,6 +154,98 @@ class ProdutoTest extends TestCase
         $this->assertSame(0, $movimentacao->saldoAnterior);
         $this->assertSame(8, $movimentacao->saldoPosterior);
         $this->assertSame(12.0, $movimentacao->custoUnitario);
+    }
+
+    public function test_cadastro_comeca_com_o_custo_informado_e_sem_pendencia(): void
+    {
+        $produto = Produto::cadastrar(7, 'Areia', 10, 3, 'Saco de 20kg', 8, 6.5);
+
+        $this->assertSame(7, $produto->usuarioId());
+        $this->assertSame('Areia', $produto->nome());
+        $this->assertSame(10.0, $produto->preco());
+        $this->assertSame(3, $produto->categoriaId());
+        $this->assertSame(8, $produto->quantidade());
+        $this->assertSame(6.5, $produto->custoMedio());
+        $this->assertFalse($produto->custoPendente());
+    }
+
+    public function test_produto_recem_cadastrado_ainda_nao_tem_id(): void
+    {
+        $produto = Produto::cadastrar(7, 'Areia', 10, 3, null, 8, 6.5);
+
+        $this->expectException(\LogicException::class);
+
+        $produto->id();
+    }
+
+    public function test_cadastro_recusa_nome_vazio_preco_ou_quantidade_negativos(): void
+    {
+        $invalidos = [
+            fn () => Produto::cadastrar(7, '   ', 10, 3, null, 8, 6.5),
+            fn () => Produto::cadastrar(7, 'Areia', -1, 3, null, 8, 6.5),
+            fn () => Produto::cadastrar(7, 'Areia', 10, 3, null, -1, 6.5),
+            fn () => Produto::cadastrar(7, 'Areia', 10, 3, null, 8, -1),
+        ];
+
+        foreach ($invalidos as $cadastro) {
+            try {
+                $cadastro();
+                $this->fail('O cadastro deveria ter sido recusado.');
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_editar_troca_os_dados_mas_nao_a_quantidade(): void
+    {
+        $produto = $this->produto(10, 5);
+
+        $produto->editar('Cimento CP-II', 45.9, 2, 'Saco de 50kg');
+
+        $this->assertSame('Cimento CP-II', $produto->nome());
+        $this->assertSame(45.9, $produto->preco());
+        $this->assertSame(2, $produto->categoriaId());
+        $this->assertSame('Saco de 50kg', $produto->descricao());
+        $this->assertSame(10, $produto->quantidade());
+    }
+
+    public function test_editar_recusa_preco_negativo(): void
+    {
+        $produto = $this->produto(10, 5);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $produto->editar('Cimento', -5, 2, null);
+    }
+
+    public function test_informar_custo_corrige_o_custo_e_tira_a_pendencia(): void
+    {
+        $produto = $this->produto(10, 0, custoPendente: true);
+
+        $produto->informarCusto(18.5);
+
+        $this->assertSame(18.5, $produto->custoMedio());
+        $this->assertFalse($produto->custoPendente());
+    }
+
+    public function test_informar_custo_sem_pendencia_e_recusado(): void
+    {
+        $produto = $this->produto(10, 5);
+
+        $this->expectException(CustoJaInformado::class);
+
+        $produto->informarCusto(18.5);
+    }
+
+    public function test_definir_categoria_so_vale_para_produto_sem_categoria(): void
+    {
+        $semCategoria = $this->produto(10, 5);
+        $semCategoria->definirCategoria(4);
+        $this->assertSame(4, $semCategoria->categoriaId());
+
+        $this->expectException(\DomainException::class);
+        $semCategoria->definirCategoria(5);
     }
 
     private function produto(int $quantidade, float $custoMedio, bool $custoPendente = false): Produto

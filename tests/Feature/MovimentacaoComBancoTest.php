@@ -3,12 +3,13 @@
 namespace Tests\Feature;
 
 use App\Estoque\Aplicacao\AjustarEstoque;
+use App\Estoque\Aplicacao\CadastrarProduto;
 use App\Estoque\Aplicacao\RegistrarEntrada;
-use App\Estoque\Aplicacao\RegistrarEstoqueInicial;
 use App\Estoque\Aplicacao\RegistrarSaida;
 use App\Estoque\Dominio\Motivo;
 use App\Estoque\Dominio\ProdutoNaoEncontrado;
 use App\Estoque\Dominio\SaldoInsuficiente;
+use App\Models\Categoria;
 use App\Models\HistoricoProduto;
 use App\Models\Movimentacao;
 use App\Models\Produto;
@@ -104,16 +105,16 @@ class MovimentacaoComBancoTest extends TestCase
         $this->assertSame(3, Movimentacao::count());
     }
 
-    public function test_estoque_inicial_registra_sem_somar_de_novo(): void
+    public function test_cadastro_registra_o_estoque_inicial_sem_somar_de_novo(): void
     {
-        $areia = $this->produto->usuario->produtos()->create(['nome' => 'Areia', 'preco' => 10, 'quantidade' => 8]);
+        $areia = app(CadastrarProduto::class)->executar($this->produto->usuario_id, 'Areia', 10, Categoria::first()->id, null, 8, 6.5);
 
-        $movimentacao = app(RegistrarEstoqueInicial::class)->executar($areia->id);
-
-        $this->assertSame(8, $areia->fresh()->quantidade);
-        $this->assertSame(Motivo::EstoqueInicial, $movimentacao->motivo);
-        $this->assertSame(0, Movimentacao::first()->saldo_anterior);
-        $this->assertSame(8, Movimentacao::first()->saldo_posterior);
+        $registro = Movimentacao::sole();
+        $this->assertSame(8, Produto::find($areia->id())->quantidade);
+        $this->assertSame('estoque_inicial', $registro->motivo);
+        $this->assertSame(0, $registro->saldo_anterior);
+        $this->assertSame(8, $registro->saldo_posterior);
+        $this->assertEquals(6.5, (float) $registro->custo_unitario);
     }
 
     public function test_produto_sem_dono_nao_movimenta(): void

@@ -4,7 +4,6 @@ namespace Tests\Unit\Estoque;
 
 use App\Estoque\Aplicacao\AjustarEstoque;
 use App\Estoque\Aplicacao\RegistrarEntrada;
-use App\Estoque\Aplicacao\RegistrarEstoqueInicial;
 use App\Estoque\Aplicacao\RegistrarSaida;
 use App\Estoque\Dominio\Motivo;
 use App\Estoque\Dominio\Produto;
@@ -63,15 +62,6 @@ class CasosDeUsoTest extends TestCase
 
         $this->assertSame(6, $movimentacao->quantidade);
         $this->assertSame(4, $this->produtos->buscar(1)->quantidade());
-    }
-
-    public function test_estoque_inicial_so_registra_a_movimentacao(): void
-    {
-        $movimentacao = $this->caso(RegistrarEstoqueInicial::class)->executar(1);
-
-        $this->assertSame(10, $this->produtos->buscar(1)->quantidade());
-        $this->assertSame(Motivo::EstoqueInicial, $movimentacao->motivo);
-        $this->assertCount(1, $this->movimentacoes->registradas);
     }
 
     public function test_produto_inexistente(): void
