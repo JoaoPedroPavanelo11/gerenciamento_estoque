@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Estoque\Aplicacao\AjustarEstoque;
+use App\Estoque\Aplicacao\RegistrarEntrada;
+use App\Estoque\Aplicacao\RegistrarSaida;
+use App\Estoque\Dominio\Motivo;
+use App\Estoque\Dominio\SaldoInsuficiente;
 use App\Models\Movimentacao;
-use App\Services\MovimentacaoEstoque;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MovimentacaoController extends Controller
 {
@@ -32,7 +37,7 @@ class MovimentacaoController extends Controller
         ]);
     }
 
-    public function store(Request $request, int $id, MovimentacaoEstoque $estoque)
+    public function store(Request $request, int $id, RegistrarEntrada $entrada, RegistrarSaida $saida, AjustarEstoque $ajuste)
     {
         $produto = $request->user()->produtos()->findOrFail($id);
 
@@ -40,16 +45,18 @@ class MovimentacaoController extends Controller
         $quantidade = (int) $dados['quantidade'];
         $observacao = $dados['observacao'] ?? null;
 
-        // Cada tipo chama um método do service. Erros de regra (ex: saldo insuficiente)
-        // voltam para o formulário como erro de validação
-        $movimentacao = match ($dados['tipo']) {
-            'entrada' => $estoque->entrada($produto, $quantidade, $dados['motivo'], $this->numeroOuNulo($dados['custo_unitario'] ?? null), $observacao),
-            'saida' => $estoque->saida($produto, $quantidade, $dados['motivo'], $this->numeroOuNulo($dados['valor_unitario'] ?? null), $observacao),
-            'ajuste' => $estoque->ajustarPara($produto, $quantidade, $observacao),
-        };
+        try {
+            $movimentacao = match ($dados['tipo']) {
+                'entrada' => $entrada->executar($produto->id, $quantidade, Motivo::from($dados['motivo']), $this->numeroOuNulo($dados['custo_unitario'] ?? null), $observacao),
+                'saida' => $saida->executar($produto->id, $quantidade, Motivo::from($dados['motivo']), $this->numeroOuNulo($dados['valor_unitario'] ?? null), $observacao),
+                'ajuste' => $ajuste->executar($produto->id, $quantidade, $observacao),
+            };
+        } catch (SaldoInsuficiente|\InvalidArgumentException $erro) {
+            throw ValidationException::withMessages(['quantidade' => $erro->getMessage()]);
+        }
 
         $mensagem = $movimentacao
-            ? 'Movimentação registrada. Saldo atual: '.$movimentacao->saldo_posterior.' un.'
+            ? 'Movimentação registrada. Saldo atual: '.$movimentacao->saldoPosterior.' un.'
             : 'O saldo contado já é igual ao do sistema, nada foi alterado.';
 
         return redirect("/produtos/{$produto->id}/movimentacoes")->with('msg', $mensagem);

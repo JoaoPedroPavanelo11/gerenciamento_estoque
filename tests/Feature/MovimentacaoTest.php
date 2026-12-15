@@ -75,7 +75,7 @@ class MovimentacaoTest extends TestCase
         $this->from($this->url())
             ->post($this->url(), ['tipo' => 'saida', 'quantidade' => 50, 'motivo' => 'venda'])
             ->assertRedirect($this->url())
-            ->assertSessionHasErrors('quantidade');
+            ->assertSessionHasErrors(['quantidade' => 'Saldo insuficiente: há apenas 10 unidades.']);
 
         $this->assertSame(10, $this->produto->fresh()->quantidade);
     }
