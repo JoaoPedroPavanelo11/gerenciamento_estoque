@@ -26,7 +26,7 @@ final class AjustarEstoque
                 return null;
             }
 
-            $this->produtos->salvar($produto);
+            $this->produtos->atualizarSaldo($produto);
             $this->movimentacoes->registrar($movimentacao);
 
             return $movimentacao;
