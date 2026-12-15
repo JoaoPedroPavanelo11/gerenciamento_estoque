@@ -10,9 +10,9 @@
 
         // Mesma regra do Produto::situacao(), so que no navegador para mostrar a tag enquanto digita
         const situacoes = {
-            esgotado: { texto: 'Esgotado', classes: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' },
-            baixo: { texto: 'Estoque baixo', classes: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' },
-            em_estoque: { texto: 'Em estoque', classes: 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300' },
+            esgotado: { texto: 'Esgotado', classes: 'etiqueta-esgotado' },
+            baixo: { texto: 'Estoque baixo', classes: 'etiqueta-baixo' },
+            em_estoque: { texto: 'Em estoque', classes: 'etiqueta-ok' },
         };
 
         function atualizarPrevia() {
@@ -25,7 +25,7 @@
             const chave = valor <= 0 ? 'esgotado' : (valor < estoqueMinimo ? 'baixo' : 'em_estoque');
 
             previa.textContent = situacoes[chave].texto;
-            previa.className = 'rounded-full px-2 py-0.5 text-xs font-medium ' + situacoes[chave].classes;
+            previa.className = 'etiqueta ' + situacoes[chave].classes;
         }
 
         // Botões - e + (nunca deixa ficar negativo)

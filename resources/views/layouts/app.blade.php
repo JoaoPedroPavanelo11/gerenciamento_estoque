@@ -1,66 +1,54 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Aplica o tema salvo antes da pagina aparecer (evita piscar branco no modo escuro) -->
-    <script>
-        if (localStorage.getItem('tema') === 'claro') {
-            document.documentElement.classList.remove('dark');
-        }
-    </script>
-
+    <meta name="theme-color" content="#f4f3f0">
+    @include('partials.tema-script')
+    @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <title>@yield('titulo', 'Estoque')</title>
+    <title>@yield('titulo', 'Estoque') · Gerenciador de Estoque</title>
 </head>
 
-<body class="min-h-screen grid grid-cols-[240px_1fr] bg-gray-100 text-gray-900 dark:bg-black dark:text-gray-100">
-    <aside class="border-r border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-950">
-        <div class="mb-4 flex items-center justify-between">
-            <h1 class="text-lg font-medium">Estoque</h1>
+@php
+    // Visual dos itens do menu: o da página atual fica destacado no verde da marca
+    $item = 'flex min-h-11 items-center rounded-full px-4 text-[0.95rem] transition hover:bg-fundo hover:translate-x-0.5';
+    $ativo = 'bg-marca/10 font-medium text-marca hover:bg-marca/15';
+@endphp
 
-            <button type="button" id="botao-tema" aria-label="Alternar tema claro/escuro"
-                class="rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">
-                <span class="dark:hidden">Escuro</span>
-                <span class="hidden dark:inline">Claro</span>
-            </button>
+<body class="min-h-svh bg-fundo font-sans text-tinta lg:grid lg:grid-cols-[272px_1fr]">
+    <a href="#conteudo" class="fixed left-4 top-4 z-[60] -translate-y-24 rounded-full bg-marca px-5 py-3 text-sobre-marca focus:translate-y-0">Pular para o conteúdo</a>
+
+    <aside class="border-b border-linha bg-superficie px-5 py-5 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <div class="mb-6 flex items-center justify-between gap-3">
+            <a href="/" class="titulo text-[1.45rem] leading-[1.05]" aria-label="Gerenciador de Estoque, página inicial">
+                Gerenciador <span class="destaque">de Estoque</span>
+            </a>
+            @include('partials.botao-tema')
         </div>
 
         <!-- Menu: o item da pagina atual fica destacado -->
-        <nav>
-            <ul class="flex flex-col gap-1">
+        <nav aria-label="Menu do sistema">
+            <ul class="flex flex-wrap gap-1 lg:flex-col">
                 <li>
-                    <a href="/produtos" @class([
-                        'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
-                        'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos'),
-                    ])>Dashboard</a>
+                    <a href="/produtos" @class([$item, $ativo => request()->is('produtos')])>Dashboard</a>
                 </li>
 
                 <li>
-                    <a href="/" class="block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800">Inicio</a>
+                    <a href="/" class="{{ $item }}">Inicio</a>
                 </li>
 
                 <li>
-                    <a href="/produtos/create" @class([
-                        'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
-                        'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos/create'),
-                    ])>Criar Produtos</a>
+                    <a href="/produtos/create" @class([$item, $ativo => request()->is('produtos/create')])>Criar Produtos</a>
                 </li>
 
                 <li>
-                    <a href="/produtos/historico" @class([
-                        'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
-                        'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos/historico'),
-                    ])>Histórico</a>
+                    <a href="/produtos/historico" @class([$item, $ativo => request()->is('produtos/historico')])>Histórico</a>
                 </li>
 
                 <li>
-                    <a href="/produtos/relatorio" @class([
-                        'block rounded-md px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800',
-                        'bg-gray-100 font-medium dark:bg-gray-800' => request()->is('produtos/relatorio'),
-                    ])>Gerar relatório</a>
+                    <a href="/produtos/relatorio" @class([$item, $ativo => request()->is('produtos/relatorio')])>Gerar relatório</a>
                 </li>
             </ul>
         </nav>
@@ -69,30 +57,23 @@
         @yield('sidebar')
 
         <!-- Usuario logado -->
-        <div class="mt-6 flex items-center justify-between gap-2 border-t border-gray-200 pt-5 dark:border-gray-800">
+        <div class="mt-8 flex items-center justify-between gap-2 border-t border-linha pt-5">
             <div class="min-w-0">
                 <p class="truncate text-sm font-medium">{{ auth()->user()->nome }}</p>
-                <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ auth()->user()->email }}</p>
+                <p class="truncate text-xs text-suave">{{ auth()->user()->email }}</p>
             </div>
             <form action="/logout" method="POST">
                 @csrf
-                <button type="submit"
-                    class="rounded-md border border-gray-300 px-2 py-1 text-xs hover:bg-gray-100 dark:border-gray-700 dark:hover:bg-gray-800">Sair</button>
+                <button type="submit" class="botao-contorno botao-p">Sair</button>
             </form>
         </div>
     </aside>
 
-    <main class="p-6">
-        @yield('conteudo')
+    <main id="conteudo" class="min-w-0 px-5 py-8 md:px-10 lg:py-10 xl:px-14">
+        <div class="mx-auto max-w-[1240px]" data-entrar>
+            @yield('conteudo')
+        </div>
     </main>
-
-    <!-- Altera o tema e salva a escolha -->
-    <script>
-        document.getElementById('botao-tema').addEventListener('click', () => {
-            const escuro = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('tema', escuro ? 'escuro' : 'claro');
-        });
-    </script>
 
     <!-- Scripts especificos de cada pagina -->
     @stack('scripts')

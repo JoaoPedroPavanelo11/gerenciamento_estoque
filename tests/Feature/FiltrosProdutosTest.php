@@ -169,6 +169,6 @@ class FiltrosProdutosTest extends TestCase
         $this->categorizar('Arroz', 'alimentos-e-bebidas');
 
         $this->actingAs($this->usuario)->get('/produtos?busca=arroz')
-            ->assertSee('dark:text-gray-400">Alimentos e bebidas</p>', false);
+            ->assertSee('data-categoria-card>Alimentos e bebidas</p>', false);
     }
 }
