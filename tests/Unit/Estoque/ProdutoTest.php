@@ -15,4 +15,13 @@ class ProdutoTest extends TestCase
         $this->assertSame(20, $produto->quantidade());
         $this->assertSame(10.0, $produto->custoMedio());
     }
+
+    public function test_entrada_com_quantidade_zero_lanca_excecao(): void
+    {
+        $produto = new Produto(10, 5);
+
+        $this->expectException(\InvalidArgumentException::class);
+
+        $produto->entrada(0, 15);
+    }
 }
