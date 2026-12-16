@@ -5,6 +5,7 @@ namespace App\Assistente\Infraestrutura;
 use App\Assistente\Dominio\Comando;
 use App\Assistente\Dominio\Comandos\Ajuste;
 use App\Assistente\Dominio\Comandos\Cadastro;
+use App\Assistente\Dominio\Comandos\Edicao;
 use App\Assistente\Dominio\Comandos\Entrada;
 use App\Assistente\Dominio\Comandos\Exclusao;
 use App\Assistente\Dominio\Comandos\Saida;
@@ -22,6 +23,7 @@ final class ComandoPendenteNaSessao implements ComandoPendente
         'saida' => Saida::class,
         'ajuste' => Ajuste::class,
         'cadastro' => Cadastro::class,
+        'edicao' => Edicao::class,
         'exclusao' => Exclusao::class,
     ];
 

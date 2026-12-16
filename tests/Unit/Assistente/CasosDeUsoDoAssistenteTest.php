@@ -13,6 +13,7 @@ use App\Assistente\Dominio\NadaParaConfirmar;
 use App\Assistente\Dominio\NomeNaoIdentificado;
 use App\Estoque\Aplicacao\AjustarEstoque;
 use App\Estoque\Aplicacao\CadastrarProduto;
+use App\Estoque\Aplicacao\EditarProduto;
 use App\Estoque\Aplicacao\ExcluirProduto;
 use App\Estoque\Aplicacao\RegistrarEntrada;
 use App\Estoque\Aplicacao\RegistrarSaida;
@@ -75,6 +76,7 @@ class CasosDeUsoDoAssistenteTest extends TestCase
             new RegistrarSaida($this->produtos, $this->movimentacoes, $transacao),
             new AjustarEstoque($this->produtos, $this->movimentacoes, $transacao),
             new CadastrarProduto($this->produtos, $this->movimentacoes, $transacao),
+            new EditarProduto($this->produtos, $transacao),
             new ExcluirProduto($this->produtos),
         );
     }
@@ -84,7 +86,7 @@ class CasosDeUsoDoAssistenteTest extends TestCase
         $opcoes = $this->opcoes->executar(self::DONO);
 
         $this->assertSame(['Areia', 'Cimento'], array_column($opcoes['produtos'], 'nome'));
-        $this->assertSame(['id' => self::AREIA, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 9.0, 'custoMedio' => 5.0], $opcoes['produtos'][0]);
+        $this->assertSame(['id' => self::AREIA, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 9.0, 'custoMedio' => 5.0, 'categoriaId' => self::MATERIAL, 'descricao' => null], $opcoes['produtos'][0]);
         $this->assertSame([['id' => 3, 'nome' => 'Material'], ['id' => 5, 'nome' => 'Ferramentas']], $opcoes['categorias']);
     }
 
@@ -221,6 +223,43 @@ class CasosDeUsoDoAssistenteTest extends TestCase
         $this->expectException(NomeNaoIdentificado::class);
 
         $this->confirmar->executar(self::DONO);
+    }
+
+    public function test_confirmar_edicao(): void
+    {
+        $resposta = $this->propor->edicao(self::DONO, self::AREIA, 'Areia fina', 11.0, 5, 'Saco de 20 kg');
+
+        $this->assertSame('Editar o produto Areia: nome Areia fina, preço R$ 11,00, categoria Ferramentas.', $resposta);
+        $this->assertSame('Areia fina foi atualizado.', $this->confirmar->executar(self::DONO));
+
+        $areia = $this->produtos->buscar(self::AREIA);
+        $this->assertSame('Areia fina', $areia->nome());
+        $this->assertSame(11.0, $areia->preco());
+        $this->assertSame(5, $areia->categoriaId());
+        $this->assertSame('Saco de 20 kg', $areia->descricao());
+        $this->assertSame(10, $areia->quantidade());
+    }
+
+    public function test_edicao_pode_manter_o_mesmo_nome(): void
+    {
+        $this->propor->edicao(self::DONO, self::AREIA, 'AREIA', 9.0, self::MATERIAL, null);
+
+        $this->assertSame('AREIA foi atualizado.', $this->confirmar->executar(self::DONO));
+    }
+
+    public function test_edicao_nao_pode_usar_o_nome_de_outro_produto(): void
+    {
+        $this->expectException(NomeNaoIdentificado::class);
+        $this->expectExceptionMessage('Já existe um produto chamado "cimento"');
+
+        $this->propor->edicao(self::DONO, self::AREIA, 'cimento', 9.0, self::MATERIAL, null);
+    }
+
+    public function test_edicao_de_produto_de_outra_empresa_e_recusada(): void
+    {
+        $this->expectException(NomeNaoIdentificado::class);
+
+        $this->propor->edicao(self::DONO, self::MARTELO_DE_OUTRA_EMPRESA, 'Martelo', 35.0, self::MATERIAL, null);
     }
 
     public function test_confirmar_exclusao(): void

@@ -38,6 +38,8 @@ class BuscaDeProdutosEmMemoria implements BuscaDeProdutos
             'quantidade' => $produto->quantidade(),
             'preco' => $produto->preco(),
             'custoMedio' => $produto->custoMedio(),
+            'categoriaId' => $produto->categoriaId(),
+            'descricao' => $produto->descricao(),
         ], $this->doUsuario($usuarioId));
     }
 

@@ -5,6 +5,7 @@ namespace App\Assistente\Aplicacao;
 use App\Assistente\Dominio\Comando;
 use App\Assistente\Dominio\Comandos\Ajuste;
 use App\Assistente\Dominio\Comandos\Cadastro;
+use App\Assistente\Dominio\Comandos\Edicao;
 use App\Assistente\Dominio\Comandos\Entrada;
 use App\Assistente\Dominio\Comandos\Exclusao;
 use App\Assistente\Dominio\Comandos\Saida;
@@ -44,6 +45,16 @@ final class ProporComando
             $this->nomes->garantirNomeLivre($usuarioId, $nome);
 
             return new Cadastro($nome, $quantidade, $preco, $custo, $categoriaId, $this->nomes->categoria($categoriaId));
+        });
+    }
+
+    public function edicao(int $usuarioId, int $produtoId, string $nome, float $preco, int $categoriaId, ?string $descricao): string
+    {
+        return $this->guardar(function () use ($usuarioId, $produtoId, $nome, $preco, $categoriaId, $descricao) {
+            $nomeAtual = $this->nomes->produto($usuarioId, $produtoId);
+            $this->nomes->garantirNomeLivreAoRenomear($usuarioId, $nomeAtual, $nome);
+
+            return new Edicao($produtoId, $nomeAtual, $nome, $preco, $categoriaId, $this->nomes->categoria($categoriaId), $descricao);
         });
     }
 

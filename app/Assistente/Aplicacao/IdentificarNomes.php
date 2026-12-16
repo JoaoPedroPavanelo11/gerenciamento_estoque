@@ -27,6 +27,14 @@ final class IdentificarNomes
         }
     }
 
+    // Manter o mesmo nome (ou só trocar maiúsculas) não conta como repetido
+    public function garantirNomeLivreAoRenomear(int $usuarioId, string $nomeAtual, string $nomeNovo): void
+    {
+        if (mb_strtolower(trim($nomeAtual)) !== mb_strtolower(trim($nomeNovo))) {
+            $this->garantirNomeLivre($usuarioId, $nomeNovo);
+        }
+    }
+
     public function categoria(int $categoriaId): string
     {
         return $this->categorias->nomeDaCategoria($categoriaId)

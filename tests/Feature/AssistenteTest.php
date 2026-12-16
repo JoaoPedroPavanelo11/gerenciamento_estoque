@@ -68,7 +68,7 @@ class AssistenteTest extends TestCase
         $resposta = $this->actingAs($this->dono)->getJson('/assistente/opcoes')->assertOk();
 
         $this->assertEquals(
-            [['id' => $areia->id, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 10, 'custoMedio' => 0]],
+            [['id' => $areia->id, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 10, 'custoMedio' => 0, 'categoriaId' => $this->material(), 'descricao' => null]],
             $resposta->json('produtos'),
         );
         $this->assertContains(['id' => $this->material(), 'nome' => 'Material'], $resposta->json('categorias'));
@@ -145,6 +145,23 @@ class AssistenteTest extends TestCase
         $this->assertSame(0, $areia->fresh()->quantidade);
     }
 
+    public function test_edicao(): void
+    {
+        $areia = $this->produto($this->dono, 'Areia', 10);
+        $ferramentas = Categoria::where('nome', 'Ferramentas')->value('id');
+
+        $this->propor(['acao' => 'edicao', 'produto_id' => $areia->id, 'nome' => 'Areia fina', 'preco' => 11.5, 'categoria_id' => $ferramentas, 'descricao' => 'Saco de 20 kg'])
+            ->assertJson(['resposta' => 'Editar o produto Areia: nome Areia fina, preço R$ 11,50, categoria Ferramentas.']);
+        $this->confirmar()->assertJson(['resposta' => 'Areia fina foi atualizado.', 'erro' => false]);
+
+        $areia->refresh();
+        $this->assertSame('Areia fina', $areia->nome);
+        $this->assertSame('11.50', $areia->preco);
+        $this->assertSame($ferramentas, $areia->categoria_id);
+        $this->assertSame('Saco de 20 kg', $areia->descricao);
+        $this->assertSame(10, $areia->quantidade);
+    }
+
     public function test_saldo_insuficiente_volta_como_resposta_do_assistente(): void
     {
         $cimento = $this->produto($this->dono, 'Cimento', 2);
@@ -182,6 +199,11 @@ class AssistenteTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['nome', 'quantidade', 'preco', 'custo', 'categoria_id'])
             ->assertJsonMissingValidationErrors('produto_id');
+
+        $this->propor(['acao' => 'edicao'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['produto_id', 'nome', 'preco', 'categoria_id'])
+            ->assertJsonMissingValidationErrors(['quantidade', 'custo', 'descricao']);
 
         $this->propor(['acao' => 'exclusao'])
             ->assertUnprocessable()

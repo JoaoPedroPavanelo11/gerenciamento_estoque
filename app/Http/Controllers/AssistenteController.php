@@ -28,6 +28,7 @@ class AssistenteController extends Controller
             'ajuste' => $propor->ajuste($usuarioId, $dados['produto_id'], $dados['quantidade']),
             'exclusao' => $propor->exclusao($usuarioId, $dados['produto_id']),
             'cadastro' => $propor->cadastro($usuarioId, $dados['nome'], $dados['quantidade'], $dados['preco'], $dados['custo'], $dados['categoria_id']),
+            'edicao' => $propor->edicao($usuarioId, $dados['produto_id'], $dados['nome'], $dados['preco'], $dados['categoria_id'], $dados['descricao'] ?? null),
         }, aguardaConfirmacao: true);
     }
 
@@ -48,14 +49,15 @@ class AssistenteController extends Controller
 
         return $request->validate(
             [
-                'acao' => 'required|in:entrada,saida,ajuste,exclusao,cadastro',
+                'acao' => 'required|in:entrada,saida,ajuste,exclusao,cadastro,edicao',
                 'produto_id' => 'exclude_if:acao,cadastro|required|integer',
-                'quantidade' => "exclude_if:acao,exclusao|required|integer|min:{$quantidadeMinima}|max:9999999",
+                'quantidade' => "exclude_if:acao,exclusao,edicao|required|integer|min:{$quantidadeMinima}|max:9999999",
                 'valor' => 'exclude_unless:acao,entrada,saida|nullable|numeric|min:0',
-                'nome' => 'exclude_unless:acao,cadastro|required|string|max:255',
-                'preco' => 'exclude_unless:acao,cadastro|required|numeric|min:0',
+                'nome' => 'exclude_unless:acao,cadastro,edicao|required|string|max:255',
+                'preco' => 'exclude_unless:acao,cadastro,edicao|required|numeric|min:0',
                 'custo' => 'exclude_unless:acao,cadastro|required|numeric|min:0',
-                'categoria_id' => 'exclude_unless:acao,cadastro|required|integer',
+                'categoria_id' => 'exclude_unless:acao,cadastro,edicao|required|integer',
+                'descricao' => 'exclude_unless:acao,edicao|nullable|string|max:1000',
             ],
             [
                 'acao.required' => 'Escolha o que você quer fazer.',
@@ -78,6 +80,7 @@ class AssistenteController extends Controller
                 'custo.min' => 'O custo não pode ser negativo.',
                 'categoria_id.required' => 'Escolha a categoria.',
                 'categoria_id.integer' => 'Escolha uma categoria da lista.',
+                'descricao.max' => 'A descrição pode ter no máximo 1000 caracteres.',
             ]
         );
     }

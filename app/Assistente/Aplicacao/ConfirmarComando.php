@@ -4,6 +4,7 @@ namespace App\Assistente\Aplicacao;
 
 use App\Assistente\Dominio\Comandos\Ajuste;
 use App\Assistente\Dominio\Comandos\Cadastro;
+use App\Assistente\Dominio\Comandos\Edicao;
 use App\Assistente\Dominio\Comandos\Entrada;
 use App\Assistente\Dominio\Comandos\Exclusao;
 use App\Assistente\Dominio\Comandos\Saida;
@@ -11,6 +12,7 @@ use App\Assistente\Dominio\NadaParaConfirmar;
 use App\Assistente\Dominio\Portas\ComandoPendente;
 use App\Estoque\Aplicacao\AjustarEstoque;
 use App\Estoque\Aplicacao\CadastrarProduto;
+use App\Estoque\Aplicacao\EditarProduto;
 use App\Estoque\Aplicacao\ExcluirProduto;
 use App\Estoque\Aplicacao\RegistrarEntrada;
 use App\Estoque\Aplicacao\RegistrarSaida;
@@ -28,6 +30,7 @@ final class ConfirmarComando
         private RegistrarSaida $registrarSaida,
         private AjustarEstoque $ajustarEstoque,
         private CadastrarProduto $cadastrarProduto,
+        private EditarProduto $editarProduto,
         private ExcluirProduto $excluirProduto,
     ) {}
 
@@ -43,6 +46,7 @@ final class ConfirmarComando
             $comando instanceof Saida => $this->saida($comando),
             $comando instanceof Ajuste => $this->ajuste($comando),
             $comando instanceof Cadastro => $this->cadastro($usuarioId, $comando),
+            $comando instanceof Edicao => $this->edicao($usuarioId, $comando),
             $comando instanceof Exclusao => $this->exclusao($comando),
         };
     }
@@ -100,6 +104,21 @@ final class ConfirmarComando
         );
 
         return "{$produto->nome()} cadastrado com {$produto->quantidade()} un.";
+    }
+
+    private function edicao(int $usuarioId, Edicao $comando): string
+    {
+        $this->nomes->garantirNomeLivreAoRenomear($usuarioId, $comando->produto, $comando->nome);
+
+        $produto = $this->editarProduto->executar(
+            $comando->produtoId,
+            $comando->nome,
+            $comando->preco,
+            $comando->categoriaId,
+            $comando->descricao,
+        );
+
+        return "{$produto->nome()} foi atualizado.";
     }
 
     private function exclusao(Exclusao $comando): string

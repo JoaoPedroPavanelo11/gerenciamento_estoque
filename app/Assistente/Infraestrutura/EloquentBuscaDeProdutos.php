@@ -26,13 +26,15 @@ final class EloquentBuscaDeProdutos implements BuscaDeProdutos
     {
         return Produto::where('usuario_id', $usuarioId)
             ->orderBy('nome')
-            ->get(['id', 'nome', 'quantidade', 'preco', 'custo_medio'])
+            ->get(['id', 'nome', 'quantidade', 'preco', 'custo_medio', 'categoria_id', 'descricao'])
             ->map(fn (Produto $produto) => [
                 'id' => $produto->id,
                 'nome' => $produto->nome,
                 'quantidade' => $produto->quantidade,
                 'preco' => (float) $produto->preco,
                 'custoMedio' => (float) $produto->custo_medio,
+                'categoriaId' => $produto->categoria_id,
+                'descricao' => $produto->descricao,
             ])
             ->all();
     }
