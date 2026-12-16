@@ -21,38 +21,68 @@ class AdaptadoresDoAssistenteTest extends TestCase
         return Usuario::create(['nome' => 'Loja', 'email' => $email, 'telefone' => '11999999999', 'password' => 'senha12345']);
     }
 
-    public function test_busca_produto_pelo_nome_ignorando_maiusculas_e_so_do_usuario(): void
+    public function test_nome_do_produto_so_entre_os_do_usuario(): void
     {
         $dono = $this->usuario('dono@teste.com');
         $outro = $this->usuario('outro@teste.com');
-        $agua = $dono->produtos()->create(['nome' => 'Água Sanitária', 'preco' => 5, 'quantidade' => 2]);
-        $outro->produtos()->create(['nome' => 'Água Sanitária', 'preco' => 5, 'quantidade' => 2]);
+        $areia = $dono->produtos()->create(['nome' => 'Areia', 'preco' => 5, 'quantidade' => 2]);
+        $martelo = $outro->produtos()->create(['nome' => 'Martelo', 'preco' => 5, 'quantidade' => 2]);
 
         $busca = new EloquentBuscaDeProdutos;
 
-        $this->assertSame([$agua->id], $busca->idsPorNome($dono->id, '  ÁGUA sanitária '));
-        $this->assertSame([], $busca->idsPorNome($dono->id, 'Água'));
+        $this->assertSame('Areia', $busca->nomeDoProduto($dono->id, $areia->id));
+        $this->assertNull($busca->nomeDoProduto($dono->id, $martelo->id));
+        $this->assertNull($busca->nomeDoProduto($dono->id, 999));
     }
 
-    public function test_busca_categoria_sem_acento_e_sem_maiusculas(): void
+    public function test_nome_existente_ignora_maiusculas_e_acentos_e_so_do_usuario(): void
+    {
+        $dono = $this->usuario('dono@teste.com');
+        $outro = $this->usuario('outro@teste.com');
+        $dono->produtos()->create(['nome' => 'Água Sanitária', 'preco' => 5, 'quantidade' => 2]);
+        $outro->produtos()->create(['nome' => 'Martelo', 'preco' => 5, 'quantidade' => 2]);
+
+        $busca = new EloquentBuscaDeProdutos;
+
+        $this->assertTrue($busca->existeProdutoChamado($dono->id, '  ÁGUA sanitária '));
+        $this->assertFalse($busca->existeProdutoChamado($dono->id, 'Água'));
+        $this->assertFalse($busca->existeProdutoChamado($dono->id, 'Martelo'));
+    }
+
+    public function test_lista_os_produtos_do_usuario_em_ordem_alfabetica(): void
+    {
+        $dono = $this->usuario('dono@teste.com');
+        $dono->produtos()->create(['nome' => 'Cimento', 'preco' => 42, 'quantidade' => 4]);
+        $dono->produtos()->create(['nome' => 'Areia', 'preco' => 9.5, 'quantidade' => 10]);
+        $this->usuario('outro@teste.com')->produtos()->create(['nome' => 'Martelo', 'preco' => 5, 'quantidade' => 2]);
+
+        $lista = (new EloquentBuscaDeProdutos)->listar($dono->id);
+
+        $this->assertSame(['Areia', 'Cimento'], array_column($lista, 'nome'));
+        $this->assertSame(9.5, $lista[0]['preco']);
+        $this->assertSame(0.0, $lista[0]['custoMedio']);
+        $this->assertSame(10, $lista[0]['quantidade']);
+    }
+
+    public function test_categorias(): void
     {
         $busca = new EloquentBuscaDeCategorias;
+        $material = Categoria::where('nome', 'Material')->value('id');
 
-        $this->assertSame(Categoria::where('nome', 'Eletrônicos')->value('id'), $busca->idPorNome('eletronicos'));
-        $this->assertSame(Categoria::where('nome', 'Escritório/papelaria')->value('id'), $busca->idPorNome('escritorio papelaria'));
-        $this->assertNull($busca->idPorNome('Pedras'));
-        $this->assertContains('Material', $busca->nomes());
+        $this->assertSame('Material', $busca->nomeDaCategoria($material));
+        $this->assertNull($busca->nomeDaCategoria(999));
+        $this->assertContains(['id' => $material, 'nome' => 'Material'], $busca->listar());
     }
 
     public function test_sessao_guarda_e_devolve_o_mesmo_comando(): void
     {
         $pendente = new ComandoPendenteNaSessao($this->app['session.store']);
 
-        $pendente->guardar(new Cadastro('Brita', 12.0, 7.5, 'Material', 8));
-        $this->assertEquals(new Cadastro('Brita', 12.0, 7.5, 'Material', 8), $pendente->pegar());
+        $pendente->guardar(new Cadastro('Brita', 8, 12.0, 7.5, 3, 'Material'));
+        $this->assertEquals(new Cadastro('Brita', 8, 12.0, 7.5, 3, 'Material'), $pendente->pegar());
 
-        $pendente->guardar(new Saida('Areia', 3));
-        $this->assertEquals(new Saida('Areia', 3), $pendente->pegar());
+        $pendente->guardar(new Saida(1, 'Areia', 3));
+        $this->assertEquals(new Saida(1, 'Areia', 3), $pendente->pegar());
 
         $pendente->descartar();
         $this->assertNull($pendente->pegar());
@@ -61,6 +91,13 @@ class AdaptadoresDoAssistenteTest extends TestCase
     public function test_sessao_ignora_tipo_desconhecido(): void
     {
         $this->app['session.store']->put('assistente.comando_pendente', ['tipo' => 'App\\Models\\Usuario', 'dados' => []]);
+
+        $this->assertNull((new ComandoPendenteNaSessao($this->app['session.store']))->pegar());
+    }
+
+    public function test_sessao_ignora_comando_no_formato_antigo(): void
+    {
+        $this->app['session.store']->put('assistente.comando_pendente', ['tipo' => 'entrada', 'dados' => ['produto' => 'Areia', 'quantidade' => 3, 'custoUnitario' => null]]);
 
         $this->assertNull((new ComandoPendenteNaSessao($this->app['session.store']))->pegar());
     }

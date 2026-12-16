@@ -5,12 +5,12 @@ namespace Tests\Unit\Assistente;
 use App\Assistente\Aplicacao\CancelarComando;
 use App\Assistente\Aplicacao\ConfirmarComando;
 use App\Assistente\Aplicacao\IdentificarNomes;
+use App\Assistente\Aplicacao\ListarOpcoes;
 use App\Assistente\Aplicacao\ProporComando;
+use App\Assistente\Dominio\Comandos\Cadastro;
 use App\Assistente\Dominio\Comandos\Entrada;
-use App\Assistente\Dominio\MensagemNaoEntendida;
 use App\Assistente\Dominio\NadaParaConfirmar;
 use App\Assistente\Dominio\NomeNaoIdentificado;
-use App\Assistente\Infraestrutura\InterpretadorDeComandosFixos;
 use App\Estoque\Aplicacao\AjustarEstoque;
 use App\Estoque\Aplicacao\CadastrarProduto;
 use App\Estoque\Aplicacao\ExcluirProduto;
@@ -31,6 +31,14 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 {
     private const DONO = 7;
 
+    private const AREIA = 1;
+
+    private const CIMENTO = 2;
+
+    private const MARTELO_DE_OUTRA_EMPRESA = 3;
+
+    private const MATERIAL = 3;
+
     private ProdutoRepositorioEmMemoria $produtos;
 
     private MovimentacaoRepositorioEmMemoria $movimentacoes;
@@ -41,20 +49,25 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 
     private ConfirmarComando $confirmar;
 
+    private ListarOpcoes $opcoes;
+
     protected function setUp(): void
     {
         $this->produtos = new ProdutoRepositorioEmMemoria(
-            new Produto(1, self::DONO, 'Areia', 10, 5.0, preco: 9.0, categoriaId: 3),
-            new Produto(2, self::DONO, 'Cimento', 4, 30.0, preco: 42.0, categoriaId: 3),
-            new Produto(3, 9, 'Martelo', 6, 20.0, preco: 35.0, categoriaId: 5),
+            new Produto(self::AREIA, self::DONO, 'Areia', 10, 5.0, preco: 9.0, categoriaId: 3),
+            new Produto(self::CIMENTO, self::DONO, 'Cimento', 4, 30.0, preco: 42.0, categoriaId: 3),
+            new Produto(self::MARTELO_DE_OUTRA_EMPRESA, 9, 'Martelo', 6, 20.0, preco: 35.0, categoriaId: 5),
         );
         $this->movimentacoes = new MovimentacaoRepositorioEmMemoria;
         $this->pendente = new ComandoPendenteEmMemoria;
 
-        $nomes = new IdentificarNomes(new BuscaDeProdutosEmMemoria($this->produtos), new BuscaDeCategoriasEmMemoria);
+        $buscaDeProdutos = new BuscaDeProdutosEmMemoria($this->produtos);
+        $buscaDeCategorias = new BuscaDeCategoriasEmMemoria;
+        $nomes = new IdentificarNomes($buscaDeProdutos, $buscaDeCategorias);
         $transacao = new TransacaoImediata;
 
-        $this->propor = new ProporComando(new InterpretadorDeComandosFixos, $nomes, $this->pendente);
+        $this->propor = new ProporComando($nomes, $this->pendente);
+        $this->opcoes = new ListarOpcoes($buscaDeProdutos, $buscaDeCategorias);
         $this->confirmar = new ConfirmarComando(
             $this->pendente,
             $nomes,
@@ -66,29 +79,38 @@ class CasosDeUsoDoAssistenteTest extends TestCase
         );
     }
 
-    public function test_propor_guarda_o_comando_e_nao_mexe_no_estoque(): void
+    public function test_opcoes_trazem_so_os_produtos_do_usuario_e_as_categorias(): void
     {
-        $resposta = $this->propor->executar(self::DONO, 'entrada 20 areia a 6,50');
+        $opcoes = $this->opcoes->executar(self::DONO);
 
-        $this->assertSame('Registrar a entrada de 20 un. de areia, a R$ 6,50 cada.', $resposta);
-        $this->assertEquals(new Entrada('areia', 20, 6.5), $this->pendente->comando);
-        $this->assertSame(10, $this->produtos->buscar(1)->quantidade());
+        $this->assertSame(['Areia', 'Cimento'], array_column($opcoes['produtos'], 'nome'));
+        $this->assertSame(['id' => self::AREIA, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 9.0, 'custoMedio' => 5.0], $opcoes['produtos'][0]);
+        $this->assertSame([['id' => 3, 'nome' => 'Material'], ['id' => 5, 'nome' => 'Ferramentas']], $opcoes['categorias']);
+    }
+
+    public function test_propor_guarda_o_comando_com_o_nome_e_nao_mexe_no_estoque(): void
+    {
+        $resposta = $this->propor->entrada(self::DONO, self::AREIA, 20, 6.5);
+
+        $this->assertSame('Registrar a entrada de 20 un. de Areia, a R$ 6,50 cada.', $resposta);
+        $this->assertEquals(new Entrada(self::AREIA, 'Areia', 20, 6.5), $this->pendente->comando);
+        $this->assertSame(10, $this->produtos->buscar(self::AREIA)->quantidade());
         $this->assertSame([], $this->movimentacoes->registradas);
     }
 
     public function test_propor_recusa_produto_que_nao_existe(): void
     {
         $this->expectException(NomeNaoIdentificado::class);
-        $this->expectExceptionMessage('Não encontrei nenhum produto chamado "Tijolo"');
+        $this->expectExceptionMessage('Não encontrei esse produto no seu estoque.');
 
-        $this->propor->executar(self::DONO, 'saida 2 Tijolo');
+        $this->propor->saida(self::DONO, 99, 2, null);
     }
 
     public function test_produto_de_outra_empresa_nao_e_encontrado(): void
     {
         $this->expectException(NomeNaoIdentificado::class);
 
-        $this->propor->executar(self::DONO, 'excluir Martelo');
+        $this->propor->exclusao(self::DONO, self::MARTELO_DE_OUTRA_EMPRESA);
     }
 
     public function test_cadastro_com_nome_repetido_e_recusado(): void
@@ -96,24 +118,31 @@ class CasosDeUsoDoAssistenteTest extends TestCase
         $this->expectException(NomeNaoIdentificado::class);
         $this->expectExceptionMessage('Já existe um produto chamado "areia"');
 
-        $this->propor->executar(self::DONO, 'cadastrar areia, preço 10, custo 5, categoria Material');
+        $this->propor->cadastro(self::DONO, 'areia', 0, 10.0, 5.0, self::MATERIAL);
     }
 
-    public function test_cadastro_com_categoria_desconhecida_lista_as_categorias(): void
+    public function test_nome_de_produto_de_outra_empresa_pode_ser_cadastrado(): void
+    {
+        $this->propor->cadastro(self::DONO, 'Martelo', 0, 35.0, 20.0, self::MATERIAL);
+
+        $this->assertInstanceOf(Cadastro::class, $this->pendente->comando);
+    }
+
+    public function test_cadastro_com_categoria_que_nao_existe_e_recusado(): void
     {
         $this->expectException(NomeNaoIdentificado::class);
-        $this->expectExceptionMessage('As categorias são: Material, Ferramentas.');
+        $this->expectExceptionMessage('Essa categoria não existe.');
 
-        $this->propor->executar(self::DONO, 'cadastrar Brita, preço 10, custo 5, categoria Pedras');
+        $this->propor->cadastro(self::DONO, 'Brita', 0, 10.0, 5.0, 99);
     }
 
-    public function test_mensagem_nova_descarta_a_proposta_anterior(): void
+    public function test_proposta_com_erro_descarta_a_anterior(): void
     {
-        $this->propor->executar(self::DONO, 'entrada 20 areia');
+        $this->propor->entrada(self::DONO, self::AREIA, 20, null);
 
         try {
-            $this->propor->executar(self::DONO, 'bom dia');
-        } catch (MensagemNaoEntendida) {
+            $this->propor->exclusao(self::DONO, 99);
+        } catch (NomeNaoIdentificado) {
         }
 
         $this->assertNull($this->pendente->comando);
@@ -121,12 +150,12 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 
     public function test_confirmar_entrada_soma_e_marca_que_veio_do_assistente(): void
     {
-        $this->propor->executar(self::DONO, 'entrada 20 areia a 6,50');
+        $this->propor->entrada(self::DONO, self::AREIA, 20, 6.5);
 
         $resposta = $this->confirmar->executar(self::DONO);
 
         $this->assertSame('Entrada registrada. Agora há 30 un. de Areia.', $resposta);
-        $this->assertSame(30, $this->produtos->buscar(1)->quantidade());
+        $this->assertSame(30, $this->produtos->buscar(self::AREIA)->quantidade());
         $this->assertSame(Motivo::Compra, $this->movimentacoes->registradas[0]->motivo);
         $this->assertSame(ConfirmarComando::OBSERVACAO, $this->movimentacoes->registradas[0]->observacao);
         $this->assertNull($this->pendente->comando);
@@ -134,7 +163,7 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 
     public function test_confirmar_saida_registra_venda(): void
     {
-        $this->propor->executar(self::DONO, 'saida 3 cimento a 42');
+        $this->propor->saida(self::DONO, self::CIMENTO, 3, 42.0);
 
         $this->assertSame('Saída registrada. Agora há 1 un. de Cimento.', $this->confirmar->executar(self::DONO));
         $this->assertSame(Motivo::Venda, $this->movimentacoes->registradas[0]->motivo);
@@ -143,7 +172,7 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 
     public function test_saida_maior_que_o_saldo_falha_e_descarta_o_comando(): void
     {
-        $this->propor->executar(self::DONO, 'saida 50 cimento');
+        $this->propor->saida(self::DONO, self::CIMENTO, 50, null);
 
         try {
             $this->confirmar->executar(self::DONO);
@@ -151,44 +180,55 @@ class CasosDeUsoDoAssistenteTest extends TestCase
         } catch (SaldoInsuficiente) {
         }
 
-        $this->assertSame(4, $this->produtos->buscar(2)->quantidade());
+        $this->assertSame(4, $this->produtos->buscar(self::CIMENTO)->quantidade());
         $this->assertNull($this->pendente->comando);
     }
 
     public function test_confirmar_ajuste(): void
     {
-        $this->propor->executar(self::DONO, 'ajustar areia para 7');
+        $this->propor->ajuste(self::DONO, self::AREIA, 7);
 
         $this->assertSame('Estoque ajustado. Agora há 7 un. de Areia.', $this->confirmar->executar(self::DONO));
     }
 
     public function test_ajuste_para_o_mesmo_saldo_nao_muda_nada(): void
     {
-        $this->propor->executar(self::DONO, 'ajustar areia para 10');
+        $this->propor->ajuste(self::DONO, self::AREIA, 10);
 
-        $this->assertSame('O estoque de areia já estava em 10 un. Nada mudou.', $this->confirmar->executar(self::DONO));
+        $this->assertSame('O estoque de Areia já estava em 10 un. Nada mudou.', $this->confirmar->executar(self::DONO));
         $this->assertSame([], $this->movimentacoes->registradas);
     }
 
     public function test_confirmar_cadastro(): void
     {
-        $this->propor->executar(self::DONO, 'cadastrar Brita, preço 12, custo 7,50, 8 unidades, categoria material');
+        $this->propor->cadastro(self::DONO, 'Brita', 8, 12.0, 7.5, self::MATERIAL);
 
         $this->assertSame('Brita cadastrado com 8 un.', $this->confirmar->executar(self::DONO));
 
         $brita = $this->produtos->buscar(4);
         $this->assertSame(self::DONO, $brita->usuarioId());
-        $this->assertSame(3, $brita->categoriaId());
+        $this->assertSame(self::MATERIAL, $brita->categoriaId());
+        $this->assertSame(12.0, $brita->preco());
         $this->assertSame(7.5, $brita->custoMedio());
         $this->assertSame(Motivo::EstoqueInicial, $this->movimentacoes->registradas[0]->motivo);
     }
 
+    public function test_cadastro_confere_o_nome_de_novo_ao_confirmar(): void
+    {
+        $this->propor->cadastro(self::DONO, 'Brita', 0, 12.0, 7.5, self::MATERIAL);
+        $this->produtos->adicionar(Produto::cadastrar(self::DONO, 'Brita', 12.0, self::MATERIAL, null, 0, 7.5));
+
+        $this->expectException(NomeNaoIdentificado::class);
+
+        $this->confirmar->executar(self::DONO);
+    }
+
     public function test_confirmar_exclusao(): void
     {
-        $this->propor->executar(self::DONO, 'excluir cimento');
+        $this->propor->exclusao(self::DONO, self::CIMENTO);
 
-        $this->assertSame('cimento foi excluído.', $this->confirmar->executar(self::DONO));
-        $this->assertNull($this->produtos->buscar(2));
+        $this->assertSame('Cimento foi excluído.', $this->confirmar->executar(self::DONO));
+        $this->assertNull($this->produtos->buscar(self::CIMENTO));
     }
 
     public function test_confirmar_sem_nada_pendente(): void
@@ -200,10 +240,10 @@ class CasosDeUsoDoAssistenteTest extends TestCase
 
     public function test_cancelar_descarta_o_comando(): void
     {
-        $this->propor->executar(self::DONO, 'excluir cimento');
+        $this->propor->exclusao(self::DONO, self::CIMENTO);
 
         $this->assertSame('Tudo bem, nada foi alterado.', (new CancelarComando($this->pendente))->executar());
         $this->assertNull($this->pendente->comando);
-        $this->assertNotNull($this->produtos->buscar(2));
+        $this->assertNotNull($this->produtos->buscar(self::CIMENTO));
     }
 }
