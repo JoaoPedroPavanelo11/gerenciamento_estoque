@@ -17,6 +17,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
 - **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
+- **Assistente:** um chat na lateral do estoque que entende comandos como `entrada 20 areia a 6,50`, `saida 5 cimento a 42`, `ajustar areia para 30`, `cadastrar ...` e `excluir ...`. Ele só mostra o que vai fazer; o estoque muda depois que você clica em Confirmar. A conversa fica só na aba do navegador.
 - **Relatório em PDF:** você escolhe os produtos e baixa o relatório.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
 - Tema claro e escuro.
@@ -33,7 +34,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 
 ## Arquitetura
 
-As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters). O módulo `app/Conta`, com o e-mail de boas-vindas, segue a mesma divisão:
+As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters). Os módulos `app/Conta` (e-mail de boas-vindas) e `app/Assistente` (o chat) seguem a mesma divisão:
 
 ```
 app/Estoque/
@@ -61,6 +62,7 @@ Nem tudo passa pelo domínio, de propósito. As telas que só leem dados (listag
 Outros detalhes:
 
 - O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
+- O assistente recebe o texto pela porta `InterpretadorDeMensagem`. Hoje quem responde é o `InterpretadorDeComandosFixos`, com expressões regulares e sem custo; um adapter com IA pode entrar no lugar dele sem mexer no resto. O comando espera a confirmação na sessão (`ComandoPendenteNaSessao`), e o `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo chat aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
 - Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.
@@ -111,9 +113,9 @@ php artisan migrate --seed
 composer test
 ```
 
-São cerca de 200 testes em duas frentes:
+São cerca de 240 testes em duas frentes:
 
-- `tests/Unit/Estoque` e `tests/Unit/Conta`: domínio e casos de uso, sem banco e sem Laravel
+- `tests/Unit/Estoque`, `tests/Unit/Conta` e `tests/Unit/Assistente`: domínio e casos de uso, sem banco e sem Laravel
 - `tests/Feature`: as telas pelas rotas HTTP e os repositórios com o banco de verdade
 
 ## Autor

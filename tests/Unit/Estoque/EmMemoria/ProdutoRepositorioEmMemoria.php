@@ -73,4 +73,10 @@ class ProdutoRepositorioEmMemoria implements ProdutoRepositorio
     {
         return $this->produtos[$id] ?? null;
     }
+
+    /** @return list<Produto> */
+    public function todos(): array
+    {
+        return array_values($this->produtos);
+    }
 }

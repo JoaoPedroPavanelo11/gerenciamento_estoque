@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\HistoricoController;
@@ -49,6 +50,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'index'])->whereNumber('id');
     Route::post('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'store'])->whereNumber('id');
     Route::put('/produtos/{id}/custo', [ProdutoController::class, 'informarCusto'])->whereNumber('id');
+
+    // Chat da lateral: propõe a ação e só altera o estoque depois do Confirmar
+    Route::post('/assistente/mensagem', [AssistenteController::class, 'mensagem'])->middleware('throttle:30,1');
+    Route::post('/assistente/confirmar', [AssistenteController::class, 'confirmar']);
+    Route::post('/assistente/cancelar', [AssistenteController::class, 'cancelar']);
 
     // Estoque de outras empresas (precisa da chave de acesso)
     Route::post('/empresas/acessar', [ProdutoController::class, 'acessar'])->middleware('throttle:10,1');
