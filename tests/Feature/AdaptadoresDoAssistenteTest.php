@@ -94,4 +94,11 @@ class AdaptadoresDoAssistenteTest extends TestCase
 
         $this->assertNull((new ComandoPendenteNaSessao($this->app['session.store']))->pegar());
     }
+
+    public function test_sessao_ignora_comando_no_formato_antigo(): void
+    {
+        $this->app['session.store']->put('assistente.comando_pendente', ['tipo' => 'entrada', 'dados' => ['produto' => 'Areia', 'quantidade' => 3, 'custoUnitario' => null]]);
+
+        $this->assertNull((new ComandoPendenteNaSessao($this->app['session.store']))->pegar());
+    }
 }
