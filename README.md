@@ -17,7 +17,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
 - **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
-- **Assistente:** um painel na lateral do estoque. Você escolhe a ação (entrada, saída, ajuste, cadastro ou exclusão), responde uma pergunta por vez e vê o resumo. O estoque só muda depois que você clica em Confirmar.
+- **Assistente:** um painel na lateral do estoque. Você escolhe a ação (cadastrar, editar ou excluir produto, registrar entrada ou saída, ajustar o estoque), responde uma pergunta por vez e vê o resumo. O estoque só muda depois que você clica em Confirmar.
 - **Relatório em PDF:** você escolhe os produtos e baixa o relatório.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
 - Tema claro e escuro.
