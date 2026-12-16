@@ -6,21 +6,21 @@ use App\Assistente\Dominio\Portas\BuscaDeCategorias;
 
 class BuscaDeCategoriasEmMemoria implements BuscaDeCategorias
 {
-    private array $categorias = ['Material' => 3, 'Ferramentas' => 5];
+    private array $categorias = [3 => 'Material', 5 => 'Ferramentas'];
 
-    public function idPorNome(string $nome): ?int
+    public function nomeDaCategoria(int $categoriaId): ?string
     {
-        foreach ($this->categorias as $categoria => $id) {
-            if (mb_strtolower($categoria) === mb_strtolower($nome)) {
-                return $id;
-            }
-        }
-
-        return null;
+        return $this->categorias[$categoriaId] ?? null;
     }
 
-    public function nomes(): array
+    public function listar(): array
     {
-        return array_keys($this->categorias);
+        $lista = [];
+
+        foreach ($this->categorias as $id => $nome) {
+            $lista[] = ['id' => $id, 'nome' => $nome];
+        }
+
+        return $lista;
     }
 }
