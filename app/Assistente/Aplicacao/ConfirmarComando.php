@@ -109,6 +109,6 @@ final class ConfirmarComando
     {
         $this->excluirProduto->executar($this->nomes->produto($usuarioId, $comando->produto));
 
-        return "{$comando->produto} foi excluído.";
+        return "{$comando->produto} foi para a lixeira.";
     }
 }

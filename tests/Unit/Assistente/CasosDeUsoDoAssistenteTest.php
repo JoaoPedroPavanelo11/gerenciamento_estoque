@@ -187,7 +187,7 @@ class CasosDeUsoDoAssistenteTest extends TestCase
     {
         $this->propor->executar(self::DONO, 'excluir cimento');
 
-        $this->assertSame('cimento foi excluído.', $this->confirmar->executar(self::DONO));
+        $this->assertSame('cimento foi para a lixeira.', $this->confirmar->executar(self::DONO));
         $this->assertNull($this->produtos->buscar(2));
     }
 

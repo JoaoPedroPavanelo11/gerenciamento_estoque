@@ -96,7 +96,7 @@ class AssistenteTest extends TestCase
 
         $this->enviar('excluir brita');
         $this->actingAs($this->dono)->postJson('/assistente/confirmar')->assertJson(['erro' => false]);
-        $this->assertNull($brita->fresh());
+        $this->assertSoftDeleted($brita);
     }
 
     public function test_saldo_insuficiente_volta_como_resposta_do_chat(): void

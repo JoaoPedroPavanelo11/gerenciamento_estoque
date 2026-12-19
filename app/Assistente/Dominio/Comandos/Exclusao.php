@@ -17,6 +17,6 @@ final readonly class Exclusao implements ComandoDeProduto
 
     public function descrever(): string
     {
-        return "Excluir o produto {$this->produto} permanentemente. Isso não pode ser desfeito.";
+        return "Mandar o produto {$this->produto} para a lixeira. Dá para restaurar em até 30 dias.";
     }
 }
