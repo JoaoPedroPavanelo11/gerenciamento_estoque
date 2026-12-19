@@ -48,6 +48,10 @@
                 </li>
 
                 <li>
+                    <a href="/produtos/lixeira" @class([$item, $ativo => request()->is('produtos/lixeira')])>Lixeira</a>
+                </li>
+
+                <li>
                     <a href="/produtos/historico" @class([$item, $ativo => request()->is('produtos/historico')])>Histórico</a>
                 </li>
 

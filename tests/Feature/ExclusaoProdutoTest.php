@@ -33,14 +33,15 @@ class ExclusaoProdutoTest extends TestCase
             ->assertSee('name="_method" value="DELETE"', false);
     }
 
-    public function test_excluir_apaga_o_produto_e_volta_com_mensagem(): void
+    public function test_excluir_manda_o_produto_para_a_lixeira(): void
     {
         $this->actingAs($this->usuario)
             ->delete("/produtos/{$this->cimento->id}")
             ->assertRedirect('/produtos')
-            ->assertSessionHas('msg', '"Cimento" foi excluído permanentemente.');
+            ->assertSessionHas('msg', '"Cimento" foi para a lixeira.');
 
-        $this->assertDatabaseMissing('produtos', ['id' => $this->cimento->id]);
+        $this->assertSoftDeleted($this->cimento);
+        $this->get('/produtos')->assertViewHas('produtos', fn ($produtos) => $produtos->isEmpty());
     }
 
     public function test_exclui_somente_o_produto_escolhido(): void

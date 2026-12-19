@@ -290,8 +290,8 @@
                 <div class="p-7">
                     <h3 class="titulo text-[2rem]">Excluir produto?</h3>
                     <p class="mt-3 text-sm leading-relaxed text-suave">
-                        Você está prestes a excluir <strong id="modal-excluir-nome" class="text-tinta"></strong>
-                        permanentemente. Essa ação não pode ser desfeita. Deseja continuar?
+                        <strong id="modal-excluir-nome" class="text-tinta"></strong> vai para a lixeira.
+                        Você pode restaurar em até {{ \App\Models\Produto::DIAS_NA_LIXEIRA }} dias; depois disso ele é apagado de vez.
                     </p>
 
                     <form id="form-excluir" method="POST" class="mt-7 flex justify-end gap-2">

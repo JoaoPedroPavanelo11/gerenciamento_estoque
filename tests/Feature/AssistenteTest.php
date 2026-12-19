@@ -132,7 +132,7 @@ class AssistenteTest extends TestCase
 
         $this->propor(['acao' => 'exclusao', 'produto_id' => $brita->id]);
         $this->confirmar()->assertJson(['erro' => false]);
-        $this->assertNull($brita->fresh());
+        $this->assertSoftDeleted($brita);
     }
 
     public function test_ajuste(): void
