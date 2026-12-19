@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Categoria;
 use App\Models\HistoricoProduto;
 use App\Models\Movimentacao;
-use App\Models\Produto;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -38,7 +37,7 @@ class ResumoEstoque
                 'esgotado' => (int) $produtos->esgotado,
             ],
             acabando: $dono->produtos()
-                ->whereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1])
+                ->estoqueBaixo()
                 ->orderBy('quantidade')
                 ->orderBy('nome')
                 ->limit(self::LIMITE_ACABANDO)
@@ -51,14 +50,12 @@ class ResumoEstoque
 
     private static function contarProdutos(Usuario $dono): object
     {
-        $minimo = Produto::ESTOQUE_MINIMO;
-
         return $dono->produtos()
             ->toBase()
             ->selectRaw('COUNT(*) AS total')
             ->selectRaw('COALESCE(SUM(quantidade), 0) AS unidades')
-            ->selectRaw('COALESCE(SUM(CASE WHEN quantidade >= ? THEN 1 ELSE 0 END), 0) AS em_estoque', [$minimo])
-            ->selectRaw('COALESCE(SUM(CASE WHEN quantidade BETWEEN 1 AND ? THEN 1 ELSE 0 END), 0) AS baixo', [$minimo - 1])
+            ->selectRaw('COALESCE(SUM(CASE WHEN quantidade > 0 AND quantidade >= estoque_minimo THEN 1 ELSE 0 END), 0) AS em_estoque')
+            ->selectRaw('COALESCE(SUM(CASE WHEN quantidade > 0 AND quantidade < estoque_minimo THEN 1 ELSE 0 END), 0) AS baixo')
             ->selectRaw('COALESCE(SUM(CASE WHEN quantidade = 0 THEN 1 ELSE 0 END), 0) AS esgotado')
             ->first();
     }

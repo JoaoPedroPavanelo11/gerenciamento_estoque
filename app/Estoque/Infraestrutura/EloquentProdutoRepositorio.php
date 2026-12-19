@@ -67,6 +67,7 @@ class EloquentProdutoRepositorio implements ProdutoRepositorio
         $modelo->quantidade = $produto->quantidade();
         $modelo->custo_medio = $produto->custoMedio();
         $modelo->custo_pendente = $produto->custoPendente();
+        $modelo->estoque_minimo = $produto->estoqueMinimo();
     }
 
     private function paraDominio(ProdutoModel $modelo): Produto
@@ -81,6 +82,7 @@ class EloquentProdutoRepositorio implements ProdutoRepositorio
             (float) $modelo->preco,
             $modelo->descricao,
             $modelo->categoria_id,
+            $modelo->estoque_minimo,
         );
     }
 }

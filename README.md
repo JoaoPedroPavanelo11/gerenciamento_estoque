@@ -13,6 +13,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
+- **Estoque mínimo por produto:** cada produto tem o seu (parafuso pode avisar com 100 unidades, betoneira com 1). O aviso de estoque baixo, o filtro e o dashboard usam esse número.
 - **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.

@@ -86,7 +86,7 @@
                 <button type="button" data-passo="-1" aria-label="Diminuir quantidade"
                     class="min-h-11 px-4 text-lg text-suave transition hover:bg-fundo hover:text-tinta active:scale-95">&minus;</button>
                 <input type="number" id="quantidade" name="quantidade" value="{{ old('quantidade', $produto?->quantidade ?? 0) }}" min="0" step="1" required
-                    inputmode="numeric" data-estoque-minimo="{{ \App\Models\Produto::ESTOQUE_MINIMO }}"
+                    inputmode="numeric"
                     class="w-full min-w-0 border-x border-linha bg-transparent text-center text-sm focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
                 <button type="button" data-passo="1" aria-label="Aumentar quantidade"
                     class="min-h-11 px-4 text-lg text-suave transition hover:bg-fundo hover:text-tinta active:scale-95">+</button>
@@ -112,4 +112,17 @@
             @enderror
         </div>
     @endif
+
+    <div class="flex flex-col gap-1.5">
+        <div class="flex items-baseline justify-between">
+            <label for="estoque_minimo" class="rotulo">Estoque mínimo *</label>
+            <span class="text-xs text-suave">abaixo disso avisa</span>
+        </div>
+        <input type="number" id="estoque_minimo" name="estoque_minimo" min="0" step="1" required inputmode="numeric"
+            value="{{ old('estoque_minimo', $produto?->estoque_minimo ?? \App\Models\Produto::ESTOQUE_MINIMO) }}"
+            @class(['campo', 'campo-erro' => $errors->has('estoque_minimo')])>
+        @error('estoque_minimo')
+            <p class="texto-erro">{{ $message }}</p>
+        @enderror
+    </div>
 </div>

@@ -86,6 +86,7 @@ class ProdutoController extends Controller
             descricao: $dados['descricao'] ?? null,
             quantidade: (int) $dados['quantidade'],
             custo: (float) $dados['custo_unitario'],
+            estoqueMinimo: (int) ($dados['estoque_minimo'] ?? Produto::ESTOQUE_MINIMO),
         );
 
         if ($request->input('acao') === 'salvar_e_novo') {
@@ -119,6 +120,7 @@ class ProdutoController extends Controller
             preco: (float) $dados['preco'],
             categoriaId: (int) $dados['categoria_id'],
             descricao: array_key_exists('descricao', $dados) ? $dados['descricao'] : $produto->descricao,
+            estoqueMinimo: (int) ($dados['estoque_minimo'] ?? $produto->estoque_minimo),
         );
 
         return redirect('/produtos')->with('msg', "\"{$editado->nome()}\" foi alterado com sucesso!");
@@ -174,6 +176,7 @@ class ProdutoController extends Controller
             'categoria_id' => 'required|integer|exists:categorias,id',
             'preco' => 'required|numeric|min:0',
             'descricao' => 'nullable|string',
+            'estoque_minimo' => 'nullable|integer|min:0|max:1000000',
         ];
 
         if ($comQuantidade) {
@@ -203,6 +206,10 @@ class ProdutoController extends Controller
                 'custo_unitario.required' => 'Informe quanto você pagou por unidade.',
                 'custo_unitario.numeric' => 'O custo precisa ser um valor válido (ex: 10,50).',
                 'custo_unitario.min' => 'O custo não pode ser negativo.',
+
+                'estoque_minimo.integer' => 'O estoque mínimo precisa ser um número inteiro.',
+                'estoque_minimo.min' => 'O estoque mínimo não pode ser negativo.',
+                'estoque_minimo.max' => 'O estoque mínimo pode ser no máximo 1.000.000.',
             ]
         );
     }
@@ -229,11 +236,11 @@ class ProdutoController extends Controller
             }
 
             if (in_array('em_estoque', $situacao)) {
-                $q->orWhere('quantidade', '>=', Produto::ESTOQUE_MINIMO);
+                $q->orWhere(fn ($emEstoque) => $emEstoque->where('quantidade', '>', 0)->whereColumn('quantidade', '>=', 'estoque_minimo'));
             }
 
             if (in_array('baixo', $situacao)) {
-                $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
+                $q->orWhere(fn ($baixo) => $baixo->estoqueBaixo());
             }
         });
 

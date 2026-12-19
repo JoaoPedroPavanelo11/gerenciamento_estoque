@@ -30,12 +30,13 @@ class Produto extends Model
         return [
             'preco' => 'decimal:2',
             'quantidade' => 'integer',
+            'estoque_minimo' => 'integer',
             'custo_medio' => 'decimal:4',
             'custo_pendente' => 'boolean',
         ];
     }
 
-    // Abaixo desse numero o estoque é considerado baixo
+    // Valor sugerido no cadastro. Cada produto pode ter o seu (coluna estoque_minimo)
     public const ESTOQUE_MINIMO = 10;
 
     public function usuario(): BelongsTo
@@ -54,19 +55,24 @@ class Produto extends Model
         $query->whereNull('categoria_id')->where('quantidade', '>', 0);
     }
 
+    public function scopeEstoqueBaixo(Builder $query): void
+    {
+        $query->where('quantidade', '>', 0)->whereColumn('quantidade', '<', 'estoque_minimo');
+    }
+
     public function movimentacoes(): HasMany
     {
         return $this->hasMany(Movimentacao::class);
     }
 
-    // Situacao do produto pela quantidade: 'esgotado' (0), 'baixo' (1 a 9) ou 'em_estoque' (10 ou mais)
+    // 'esgotado' (0), 'baixo' (abaixo do mínimo do produto) ou 'em_estoque'
     public function situacao(): string
     {
         if ($this->quantidade <= 0) {
             return 'esgotado';
         }
 
-        if ($this->quantidade < self::ESTOQUE_MINIMO) {
+        if ($this->quantidade < ($this->estoque_minimo ?? self::ESTOQUE_MINIMO)) {
             return 'baixo';
         }
 

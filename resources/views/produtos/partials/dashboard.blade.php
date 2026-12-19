@@ -48,7 +48,7 @@
                         <li class="flex min-h-9 items-center justify-between gap-2">
                             <span class="truncate">{{ $produto->nome }}</span>
                             <span class="flex shrink-0 items-center gap-3">
-                                <span class="text-xs text-suave">{{ $produto->quantidade }} un.</span>
+                                <span class="text-xs text-suave">{{ $produto->quantidade }} un. · mín. {{ $produto->estoque_minimo }}</span>
                                 @if ($ehDono)
                                     <a href="/produtos/{{ $produto->id }}/movimentacoes" class="link text-xs">Movimentar</a>
                                 @endif
