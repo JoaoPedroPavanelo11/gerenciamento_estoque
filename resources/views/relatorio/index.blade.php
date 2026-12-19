@@ -142,6 +142,37 @@
                 </form>
             </section>
         </div>
+
+        @if ($relatorios->isNotEmpty())
+            <section class="cartao mt-6 !p-6">
+                <h3 class="titulo mb-3 text-[1.9rem]">Relatórios gerados</h3>
+
+                <ul class="flex flex-col divide-y divide-linha">
+                    @foreach ($relatorios as $relatorio)
+                        <li class="flex items-center justify-between gap-3 py-3">
+                            <div class="min-w-0">
+                                <p class="truncate text-sm font-medium">{{ $relatorio->nome_arquivo }}.pdf</p>
+                                <p class="text-xs text-suave">
+                                    {{ count($relatorio->itens) }} {{ count($relatorio->itens) === 1 ? 'produto' : 'produtos' }}
+                                    · pedido em {{ $relatorio->created_at->timezone(\App\Models\HistoricoProduto::FUSO)->format('d/m/Y H:i') }}
+                                </p>
+                            </div>
+
+                            @switch($relatorio->status)
+                                @case(\App\Models\Relatorio::PRONTO)
+                                    <a href="/produtos/relatorio/{{ $relatorio->id }}/baixar" class="botao botao-p">Baixar</a>
+                                    @break
+                                @case(\App\Models\Relatorio::FALHOU)
+                                    <span class="etiqueta etiqueta-esgotado">Falhou, gere de novo</span>
+                                    @break
+                                @default
+                                    <span class="etiqueta etiqueta-baixo" data-relatorio-pendente="{{ $relatorio->id }}">Gerando...</span>
+                            @endswitch
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
 @endsection
 
 @push('scripts')
@@ -153,6 +184,24 @@
                 mensagemSucesso.classList.add('opacity-0');
                 setTimeout(() => mensagemSucesso.remove(), 700);
             }, 5000);
+        }
+
+        // Enquanto tiver PDF na fila, pergunta o status a cada 3 segundos e recarrega quando mudar
+        const pendentes = document.querySelectorAll('[data-relatorio-pendente]');
+
+        if (pendentes.length > 0) {
+            const intervalo = setInterval(async () => {
+                for (const pendente of pendentes) {
+                    const resposta = await fetch(`/produtos/relatorio/${pendente.dataset.relatorioPendente}/status`);
+                    const { status } = await resposta.json();
+
+                    if (status !== 'pendente') {
+                        clearInterval(intervalo);
+                        location.reload();
+                        return;
+                    }
+                }
+            }, 3000);
         }
     </script>
 @endpush

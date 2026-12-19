@@ -6,6 +6,7 @@ use App\Jobs\GerarRelatorioPdf;
 use App\Models\HistoricoProduto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class RelatorioController extends Controller
@@ -26,6 +27,7 @@ class RelatorioController extends Controller
             'selecionados' => $selecionados,
             'idsSelecionados' => $selecionados->pluck('id')->all(),
             'totalUnidades' => $selecionados->sum('quantidade'),
+            'relatorios' => $request->user()->relatorios()->latest('id')->limit(5)->get(),
         ]);
     }
 
@@ -97,6 +99,23 @@ class RelatorioController extends Controller
         GerarRelatorioPdf::dispatch($relatorio);
 
         return back()->with('msg', 'Seu PDF está sendo gerado. Ele aparece em "Relatórios gerados" assim que ficar pronto.');
+    }
+
+    public function baixar(Request $request, int $id)
+    {
+        $relatorio = $request->user()->relatorios()->findOrFail($id);
+
+        abort_unless($relatorio->estaPronto() && Storage::exists($relatorio->caminho), 404);
+
+        return Storage::download($relatorio->caminho, $relatorio->nome_arquivo.'.pdf');
+    }
+
+    // A tela pergunta de tempos em tempos se o PDF já ficou pronto
+    public function status(Request $request, int $id)
+    {
+        $relatorio = $request->user()->relatorios()->findOrFail($id);
+
+        return response()->json(['status' => $relatorio->status]);
     }
 
     private function ids(Request $request): array

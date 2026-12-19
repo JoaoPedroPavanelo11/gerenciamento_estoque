@@ -179,4 +179,65 @@ class RelatorioTest extends TestCase
             ->assertViewHas('selecionados', fn ($selecionados) => $selecionados->pluck('id')->all() === [$banana->id])
             ->assertViewHas('totalUnidades', 12);
     }
+
+    private function relatorioPronto(Usuario $dono): Relatorio
+    {
+        $relatorio = $dono->relatorios()->create([
+            'nome_arquivo' => 'estoque-maria',
+            'titulo' => 'Relatório de Estoque',
+            'itens' => [1],
+        ]);
+
+        Storage::put("relatorios/{$relatorio->id}.pdf", '%PDF-teste');
+        $relatorio->status = Relatorio::PRONTO;
+        $relatorio->caminho = "relatorios/{$relatorio->id}.pdf";
+        $relatorio->save();
+
+        return $relatorio;
+    }
+
+    public function test_baixa_o_relatorio_pronto_com_o_nome_escolhido(): void
+    {
+        Storage::fake();
+        $relatorio = $this->relatorioPronto($this->usuario);
+
+        $resposta = $this->actingAs($this->usuario)->get("/produtos/relatorio/{$relatorio->id}/baixar");
+
+        $resposta->assertOk();
+        $this->assertStringContainsString('estoque-maria.pdf', $resposta->headers->get('content-disposition'));
+    }
+
+    public function test_nao_baixa_relatorio_de_outro_usuario(): void
+    {
+        Storage::fake();
+        $outro = Usuario::create(['nome' => 'Outra', 'email' => 'outra@teste.com', 'telefone' => '2', 'password' => 'senha12345']);
+        $relatorio = $this->relatorioPronto($outro);
+
+        $this->actingAs($this->usuario)
+            ->get("/produtos/relatorio/{$relatorio->id}/baixar")
+            ->assertNotFound();
+    }
+
+    public function test_relatorio_pendente_ainda_nao_baixa(): void
+    {
+        $relatorio = $this->usuario->relatorios()->create([
+            'nome_arquivo' => 'estoque',
+            'titulo' => 'Relatório de Estoque',
+            'itens' => [1],
+        ]);
+
+        $this->actingAs($this->usuario)->get("/produtos/relatorio/{$relatorio->id}/baixar")->assertNotFound();
+        $this->get("/produtos/relatorio/{$relatorio->id}/status")->assertExactJson(['status' => Relatorio::PENDENTE]);
+    }
+
+    public function test_tela_lista_os_relatorios_gerados(): void
+    {
+        Storage::fake();
+        $this->relatorioPronto($this->usuario);
+
+        $this->actingAs($this->usuario)->get('/produtos/relatorio')
+            ->assertOk()
+            ->assertSee('Relatórios gerados')
+            ->assertSee('estoque-maria.pdf');
+    }
 }
