@@ -13,6 +13,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
+- **Lixeira:** produto excluído fica 30 dias na lixeira, de onde dá para restaurar ou apagar de vez. Depois disso ele some sozinho.
 - **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar ou excluir o produto apaga o arquivo antigo.
 - **Estoque mínimo por produto:** cada produto tem o seu (parafuso pode avisar com 100 unidades, betoneira com 1). O aviso de estoque baixo, o filtro e o dashboard usam esse número.
 - **Fornecedores:** cadastro com CNPJ, telefone e e-mail. Cada produto pode ter o seu fornecedor. Excluir um fornecedor não apaga os produtos, eles só ficam sem fornecedor.
@@ -70,6 +71,7 @@ Outros detalhes:
 - O PDF do relatório é gerado pelo job `GerarRelatorioPdf` (explico abaixo).
 - A foto do produto não passa pelo domínio: é arquivo, não regra de estoque. Quem cuida dela é o `FotoDoProduto`, que salva no disco `public` e apaga a foto antiga.
 - O cadastro de fornecedores é um CRUD simples, direto no Eloquent, com a validação num `FormRequest`. Como não tem regra de negócio, não vi motivo para passar pelo domínio. O vínculo com o produto, sim, passa pelos casos de uso de `app/Estoque`.
+- A lixeira usa `SoftDeletes`: excluir só preenche `deleted_at`, e todas as consultas do Eloquent passam a ignorar o produto sem eu precisar mexer nelas. O `Prunable` com o `model:prune` agendado apaga de vez o que passou de 30 dias, e a foto só sai do disco nessa hora.
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
 - Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.
@@ -106,6 +108,16 @@ Abra http://localhost:8000 e entre com a conta de demonstração:
 | E-mail | Senha |
 |---|---|
 | demo@estoque.test | senha12345 |
+
+### Tarefas agendadas
+
+A limpeza da lixeira roda uma vez por dia pelo agendador do Laravel. Em desenvolvimento, deixe rodando num terminal:
+
+```bash
+php artisan schedule:work
+```
+
+Em produção é uma linha no cron: `* * * * * php /caminho/do/projeto/artisan schedule:run`.
 
 ### Fila
 
