@@ -29,6 +29,22 @@
     @enderror
 </div>
 
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="fornecedor_id" class="rotulo">Fornecedor</label>
+        <a href="/fornecedores/create" class="link text-xs">+ novo fornecedor</a>
+    </div>
+    <select id="fornecedor_id" name="fornecedor_id" @class(['campo', 'campo-erro' => $errors->has('fornecedor_id')])>
+        <option value="">Sem fornecedor</option>
+        @foreach ($fornecedores as $fornecedor)
+            <option value="{{ $fornecedor->id }}" @selected(old('fornecedor_id', $produto?->fornecedor_id) == $fornecedor->id)>{{ $fornecedor->nome }}</option>
+        @endforeach
+    </select>
+    @error('fornecedor_id')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
 <!-- Descrição -->
 <div class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between">

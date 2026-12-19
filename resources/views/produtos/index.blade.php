@@ -224,6 +224,10 @@
 
                     <p class="text-xs text-suave" data-categoria-card>{{ $produto->categoria?->nome ?? 'Sem categoria' }}</p>
 
+                    @if ($produto->fornecedor)
+                        <p class="text-xs text-suave">Fornecedor: {{ $produto->fornecedor->nome }}</p>
+                    @endif
+
                     <p class="text-sm text-suave">{{ $produto->descricao }}</p>
 
                     @if ($ehDono && $produto->custo_pendente)

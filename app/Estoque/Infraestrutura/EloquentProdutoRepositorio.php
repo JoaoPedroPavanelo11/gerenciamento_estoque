@@ -68,6 +68,7 @@ class EloquentProdutoRepositorio implements ProdutoRepositorio
         $modelo->custo_medio = $produto->custoMedio();
         $modelo->custo_pendente = $produto->custoPendente();
         $modelo->estoque_minimo = $produto->estoqueMinimo();
+        $modelo->fornecedor_id = $produto->fornecedorId();
     }
 
     private function paraDominio(ProdutoModel $modelo): Produto
@@ -83,6 +84,7 @@ class EloquentProdutoRepositorio implements ProdutoRepositorio
             $modelo->descricao,
             $modelo->categoria_id,
             $modelo->estoque_minimo,
+            $modelo->fornecedor_id,
         );
     }
 }

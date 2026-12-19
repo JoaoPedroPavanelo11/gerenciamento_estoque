@@ -17,9 +17,10 @@ class Produto
         private ?string $descricao = null,
         private ?int $categoriaId = null,
         private int $estoqueMinimo = self::ESTOQUE_MINIMO_PADRAO,
+        private ?int $fornecedorId = null,
     ) {}
 
-    public static function cadastrar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo, int $estoqueMinimo = self::ESTOQUE_MINIMO_PADRAO): self
+    public static function cadastrar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo, int $estoqueMinimo = self::ESTOQUE_MINIMO_PADRAO, ?int $fornecedorId = null): self
     {
         if ($quantidade < 0) {
             throw new \InvalidArgumentException('A quantidade não pode ser negativa.');
@@ -31,7 +32,7 @@ class Produto
 
         self::validarDados($nome, $preco, $estoqueMinimo);
 
-        return new self(null, $usuarioId, $nome, $quantidade, $custo, false, $preco, $descricao, $categoriaId, $estoqueMinimo);
+        return new self(null, $usuarioId, $nome, $quantidade, $custo, false, $preco, $descricao, $categoriaId, $estoqueMinimo, $fornecedorId);
     }
 
     // Getters
@@ -80,6 +81,11 @@ class Produto
         return $this->estoqueMinimo;
     }
 
+    public function fornecedorId(): ?int
+    {
+        return $this->fornecedorId;
+    }
+
     public function estoqueBaixo(): bool
     {
         return $this->quantidade > 0 && $this->quantidade < $this->estoqueMinimo;
@@ -96,7 +102,7 @@ class Produto
     }
 
     // A quantidade fica de fora: o estoque só muda por movimentação
-    public function editar(string $nome, float $preco, int $categoriaId, ?string $descricao, int $estoqueMinimo): void
+    public function editar(string $nome, float $preco, int $categoriaId, ?string $descricao, int $estoqueMinimo, ?int $fornecedorId): void
     {
         self::validarDados($nome, $preco, $estoqueMinimo);
 
@@ -105,6 +111,7 @@ class Produto
         $this->categoriaId = $categoriaId;
         $this->descricao = $descricao;
         $this->estoqueMinimo = $estoqueMinimo;
+        $this->fornecedorId = $fornecedorId;
     }
 
     public function informarCusto(float $custo): void

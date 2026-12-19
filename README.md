@@ -14,6 +14,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
 - **Estoque mínimo por produto:** cada produto tem o seu (parafuso pode avisar com 100 unidades, betoneira com 1). O aviso de estoque baixo, o filtro e o dashboard usam esse número.
+- **Fornecedores:** cadastro com CNPJ, telefone e e-mail. Cada produto pode ter o seu fornecedor. Excluir um fornecedor não apaga os produtos, eles só ficam sem fornecedor.
 - **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
@@ -66,6 +67,7 @@ Outros detalhes:
 - O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
 - O assistente recebe as respostas já separadas: o produto e a categoria vêm de listas, pelo id. O `ProporComando` confere se o produto é do usuário e guarda o comando na sessão (`ComandoPendenteNaSessao`) até o Confirmar. O `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo assistente aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
 - O PDF do relatório é gerado pelo job `GerarRelatorioPdf` (explico abaixo).
+- O cadastro de fornecedores é um CRUD simples, direto no Eloquent, com a validação num `FormRequest`. Como não tem regra de negócio, não vi motivo para passar pelo domínio. O vínculo com o produto, sim, passa pelos casos de uso de `app/Estoque`.
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
 - Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.

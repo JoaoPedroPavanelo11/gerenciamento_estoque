@@ -44,6 +44,10 @@
                 </li>
 
                 <li>
+                    <a href="/fornecedores" @class([$item, $ativo => request()->is('fornecedores*')])>Fornecedores</a>
+                </li>
+
+                <li>
                     <a href="/produtos/historico" @class([$item, $ativo => request()->is('produtos/historico')])>Histórico</a>
                 </li>
 

@@ -43,9 +43,9 @@ class ExportarCsvTest extends TestCase
         $linhas = $this->linhas('/produtos/exportar?ordem=nome');
 
         $this->assertCount(3, $linhas);
-        $this->assertSame(['Areia', 'Sem categoria', '', '120,00', '3', '10', 'Estoque baixo', '0,00'], $linhas[1]);
+        $this->assertSame(['Areia', 'Sem categoria', '', '', '120,00', '3', '10', 'Estoque baixo', '0,00'], $linhas[1]);
         $this->assertSame('Cimento', $linhas[2][0]);
-        $this->assertSame('39,90', $linhas[2][3]);
+        $this->assertSame('39,90', $linhas[2][4]);
     }
 
     public function test_usa_os_mesmos_filtros_da_tela(): void

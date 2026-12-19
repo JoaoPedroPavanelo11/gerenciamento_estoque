@@ -29,6 +29,7 @@ class HistoricoProduto extends Model
         'quantidade' => 'Quantidade',
         'estoque_minimo' => 'Estoque mínimo',
         'descricao' => 'Descrição',
+        'fornecedor_id' => 'Fornecedor',
     ];
 
     // As datas sao gravadas em UTC no banco e mostradas no horario de Brasilia
@@ -68,6 +69,7 @@ class HistoricoProduto extends Model
             'preco', 'custo_medio' => 'R$ '.number_format((float) $valor, 2, ',', '.'),
             'quantidade' => $valor.' un.',
             'categoria_id' => Categoria::todas()->firstWhere('id', $valor)?->nome ?? '—',
+            'fornecedor_id' => Fornecedor::find($valor)?->nome ?? 'Fornecedor excluído',
             default => (string) $valor,
         };
     }

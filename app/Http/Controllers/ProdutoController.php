@@ -14,6 +14,7 @@ use App\Services\ResumoEstoque;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 class ProdutoController extends Controller
 {
@@ -90,13 +91,14 @@ class ProdutoController extends Controller
             // BOM: sem ele o Excel abre os acentos errado
             fwrite($arquivo, "\u{FEFF}");
 
-            fputcsv($arquivo, ['Nome', 'Categoria', 'Descrição', 'Preço', 'Quantidade', 'Estoque mínimo', 'Situação', 'Custo médio'], ';');
+            fputcsv($arquivo, ['Nome', 'Categoria', 'Fornecedor', 'Descrição', 'Preço', 'Quantidade', 'Estoque mínimo', 'Situação', 'Custo médio'], ';');
 
             // cursor(): lê um produto por vez, sem carregar o estoque inteiro na memória
             foreach ($produtos->cursor() as $produto) {
                 fputcsv($arquivo, [
                     $produto->nome,
                     $produto->categoria?->nome ?? 'Sem categoria',
+                    $produto->fornecedor?->nome,
                     $produto->descricao,
                     number_format($produto->preco, 2, ',', ''),
                     $produto->quantidade,
@@ -110,9 +112,12 @@ class ProdutoController extends Controller
         }, $nomeArquivo, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('produtos.create', ['categorias' => Categoria::todas()]);
+        return view('produtos.create', [
+            'categorias' => Categoria::todas(),
+            'fornecedores' => $request->user()->fornecedores()->orderBy('nome')->get(),
+        ]);
     }
 
     public function store(Request $request, CadastrarProduto $cadastrar)
@@ -128,6 +133,7 @@ class ProdutoController extends Controller
             quantidade: (int) $dados['quantidade'],
             custo: (float) $dados['custo_unitario'],
             estoqueMinimo: (int) ($dados['estoque_minimo'] ?? Produto::ESTOQUE_MINIMO),
+            fornecedorId: isset($dados['fornecedor_id']) ? (int) $dados['fornecedor_id'] : null,
         );
 
         if ($request->input('acao') === 'salvar_e_novo') {
@@ -145,7 +151,11 @@ class ProdutoController extends Controller
         // Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        return view('produtos.edit', ['produto' => $produto, 'categorias' => Categoria::todas()]);
+        return view('produtos.edit', [
+            'produto' => $produto,
+            'categorias' => Categoria::todas(),
+            'fornecedores' => $request->user()->fornecedores()->orderBy('nome')->get(),
+        ]);
     }
 
     public function update(Request $request, int $id, EditarProduto $editar)
@@ -162,6 +172,7 @@ class ProdutoController extends Controller
             categoriaId: (int) $dados['categoria_id'],
             descricao: array_key_exists('descricao', $dados) ? $dados['descricao'] : $produto->descricao,
             estoqueMinimo: (int) ($dados['estoque_minimo'] ?? $produto->estoque_minimo),
+            fornecedorId: array_key_exists('fornecedor_id', $dados) ? ($dados['fornecedor_id'] ? (int) $dados['fornecedor_id'] : null) : $produto->fornecedor_id,
         );
 
         return redirect('/produtos')->with('msg', "\"{$editado->nome()}\" foi alterado com sucesso!");
@@ -218,6 +229,8 @@ class ProdutoController extends Controller
             'preco' => 'required|numeric|min:0',
             'descricao' => 'nullable|string',
             'estoque_minimo' => 'nullable|integer|min:0|max:1000000',
+            // Só aceita fornecedor do próprio usuário
+            'fornecedor_id' => ['nullable', 'integer', Rule::exists('fornecedores', 'id')->where('usuario_id', $request->user()->id)],
         ];
 
         if ($comQuantidade) {
@@ -251,6 +264,9 @@ class ProdutoController extends Controller
                 'estoque_minimo.integer' => 'O estoque mínimo precisa ser um número inteiro.',
                 'estoque_minimo.min' => 'O estoque mínimo não pode ser negativo.',
                 'estoque_minimo.max' => 'O estoque mínimo pode ser no máximo 1.000.000.',
+
+                'fornecedor_id.integer' => 'Escolha um fornecedor da lista.',
+                'fornecedor_id.exists' => 'Escolha um fornecedor da lista.',
             ]
         );
     }
@@ -316,7 +332,7 @@ class ProdutoController extends Controller
 
     private function produtosFiltrados(Usuario $dono, array $filtros): HasMany
     {
-        $query = $dono->produtos()->with('categoria');
+        $query = $dono->produtos()->with(['categoria', 'fornecedor']);
 
         if ($filtros['busca'] !== '') {
             // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
