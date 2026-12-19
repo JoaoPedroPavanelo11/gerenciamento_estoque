@@ -2,19 +2,15 @@
 
 namespace App\Assistente\Dominio\Comandos;
 
-use App\Assistente\Dominio\ComandoDeProduto;
+use App\Assistente\Dominio\Comando;
 
-final readonly class Ajuste implements ComandoDeProduto
+final readonly class Ajuste implements Comando
 {
     public function __construct(
+        public int $produtoId,
         public string $produto,
         public int $saldoContado,
     ) {}
-
-    public function produto(): string
-    {
-        return $this->produto;
-    }
 
     public function descrever(): string
     {

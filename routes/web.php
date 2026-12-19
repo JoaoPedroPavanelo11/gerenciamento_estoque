@@ -53,8 +53,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'store'])->whereNumber('id');
     Route::put('/produtos/{id}/custo', [ProdutoController::class, 'informarCusto'])->whereNumber('id');
 
-    // Chat da lateral: propõe a ação e só altera o estoque depois do Confirmar
-    Route::post('/assistente/mensagem', [AssistenteController::class, 'mensagem'])->middleware('throttle:30,1');
+    // Assistente da lateral: propõe a ação e só altera o estoque depois do Confirmar
+    Route::get('/assistente/opcoes', [AssistenteController::class, 'opcoes']);
+    Route::post('/assistente/propor', [AssistenteController::class, 'propor'])->middleware('throttle:30,1');
     Route::post('/assistente/confirmar', [AssistenteController::class, 'confirmar']);
     Route::post('/assistente/cancelar', [AssistenteController::class, 'cancelar']);
 
