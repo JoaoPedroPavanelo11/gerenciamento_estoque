@@ -17,7 +17,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Custo médio e lucro:** o custo médio é recalculado a cada entrada, e cada venda mostra quanto deu de lucro.
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
 - **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
-- **Assistente:** um chat na lateral do estoque que entende comandos como `entrada 20 areia a 6,50`, `saida 5 cimento a 42`, `ajustar areia para 30`, `cadastrar ...` e `excluir ...`. Ele só mostra o que vai fazer; o estoque muda depois que você clica em Confirmar. A conversa fica só na aba do navegador.
+- **Assistente:** um painel na lateral do estoque. Você escolhe a ação (entrada, saída, ajuste, cadastro ou exclusão), responde uma pergunta por vez e vê o resumo. O estoque só muda depois que você clica em Confirmar.
 - **Relatório em PDF:** você escolhe os produtos e o PDF é gerado em segundo plano, pela fila. Quando fica pronto, aparece o botão de baixar.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
 - Tema claro e escuro.
@@ -34,7 +34,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 
 ## Arquitetura
 
-As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters). Os módulos `app/Conta` (e-mail de boas-vindas) e `app/Assistente` (o chat) seguem a mesma divisão:
+As regras de estoque ficam isoladas do Laravel, em `app/Estoque`, seguindo a arquitetura hexagonal (ports and adapters). Os módulos `app/Conta` (e-mail de boas-vindas) e `app/Assistente` (o painel do assistente) seguem a mesma divisão:
 
 ```
 app/Estoque/
@@ -62,7 +62,7 @@ Nem tudo passa pelo domínio, de propósito. As telas que só leem dados (listag
 Outros detalhes:
 
 - O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
-- O assistente recebe o texto pela porta `InterpretadorDeMensagem`. Hoje quem responde é o `InterpretadorDeComandosFixos`, com expressões regulares e sem custo; um adapter com IA pode entrar no lugar dele sem mexer no resto. O comando espera a confirmação na sessão (`ComandoPendenteNaSessao`), e o `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo chat aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
+- O assistente recebe as respostas já separadas: o produto e a categoria vêm de listas, pelo id. O `ProporComando` confere se o produto é do usuário e guarda o comando na sessão (`ComandoPendenteNaSessao`) até o Confirmar. O `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo assistente aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
 - O PDF do relatório é gerado pelo job `GerarRelatorioPdf` (explico abaixo).
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.

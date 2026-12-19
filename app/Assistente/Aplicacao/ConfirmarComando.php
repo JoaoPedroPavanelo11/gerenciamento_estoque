@@ -39,18 +39,18 @@ final class ConfirmarComando
         $this->pendente->descartar();
 
         return match (true) {
-            $comando instanceof Entrada => $this->entrada($usuarioId, $comando),
-            $comando instanceof Saida => $this->saida($usuarioId, $comando),
-            $comando instanceof Ajuste => $this->ajuste($usuarioId, $comando),
+            $comando instanceof Entrada => $this->entrada($comando),
+            $comando instanceof Saida => $this->saida($comando),
+            $comando instanceof Ajuste => $this->ajuste($comando),
             $comando instanceof Cadastro => $this->cadastro($usuarioId, $comando),
-            $comando instanceof Exclusao => $this->exclusao($usuarioId, $comando),
+            $comando instanceof Exclusao => $this->exclusao($comando),
         };
     }
 
-    private function entrada(int $usuarioId, Entrada $comando): string
+    private function entrada(Entrada $comando): string
     {
         $movimentacao = $this->registrarEntrada->executar(
-            $this->nomes->produto($usuarioId, $comando->produto),
+            $comando->produtoId,
             $comando->quantidade,
             Motivo::Compra,
             $comando->custoUnitario,
@@ -60,10 +60,10 @@ final class ConfirmarComando
         return "Entrada registrada. Agora há {$movimentacao->saldoPosterior} un. de {$movimentacao->produtoNome}.";
     }
 
-    private function saida(int $usuarioId, Saida $comando): string
+    private function saida(Saida $comando): string
     {
         $movimentacao = $this->registrarSaida->executar(
-            $this->nomes->produto($usuarioId, $comando->produto),
+            $comando->produtoId,
             $comando->quantidade,
             Motivo::Venda,
             $comando->valorUnitario,
@@ -73,13 +73,9 @@ final class ConfirmarComando
         return "Saída registrada. Agora há {$movimentacao->saldoPosterior} un. de {$movimentacao->produtoNome}.";
     }
 
-    private function ajuste(int $usuarioId, Ajuste $comando): string
+    private function ajuste(Ajuste $comando): string
     {
-        $movimentacao = $this->ajustarEstoque->executar(
-            $this->nomes->produto($usuarioId, $comando->produto),
-            $comando->saldoContado,
-            self::OBSERVACAO,
-        );
+        $movimentacao = $this->ajustarEstoque->executar($comando->produtoId, $comando->saldoContado, self::OBSERVACAO);
 
         if ($movimentacao === null) {
             return "O estoque de {$comando->produto} já estava em {$comando->saldoContado} un. Nada mudou.";
@@ -90,13 +86,14 @@ final class ConfirmarComando
 
     private function cadastro(int $usuarioId, Cadastro $comando): string
     {
+        // Confere de novo: o nome pode ter sido usado em outra aba depois da proposta
         $this->nomes->garantirNomeLivre($usuarioId, $comando->nome);
 
         $produto = $this->cadastrarProduto->executar(
             usuarioId: $usuarioId,
             nome: $comando->nome,
             preco: $comando->preco,
-            categoriaId: $this->nomes->categoria($comando->categoria),
+            categoriaId: $comando->categoriaId,
             descricao: null,
             quantidade: $comando->quantidade,
             custo: $comando->custo,
@@ -105,9 +102,9 @@ final class ConfirmarComando
         return "{$produto->nome()} cadastrado com {$produto->quantidade()} un.";
     }
 
-    private function exclusao(int $usuarioId, Exclusao $comando): string
+    private function exclusao(Exclusao $comando): string
     {
-        $this->excluirProduto->executar($this->nomes->produto($usuarioId, $comando->produto));
+        $this->excluirProduto->executar($comando->produtoId);
 
         return "{$comando->produto} foi excluído.";
     }

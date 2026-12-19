@@ -9,10 +9,11 @@ final readonly class Cadastro implements Comando
 {
     public function __construct(
         public string $nome,
+        public int $quantidade,
         public float $preco,
         public float $custo,
+        public int $categoriaId,
         public string $categoria,
-        public int $quantidade = 0,
     ) {}
 
     public function descrever(): string
