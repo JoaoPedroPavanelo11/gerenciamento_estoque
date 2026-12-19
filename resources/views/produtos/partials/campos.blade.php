@@ -58,6 +58,29 @@
     @enderror
 </div>
 
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="foto" class="rotulo">Foto</label>
+        <span class="text-xs text-suave">JPG, PNG ou WEBP até 2 MB</span>
+    </div>
+
+    @if ($produto?->foto)
+        <div class="flex items-center gap-4">
+            <img src="{{ Storage::url($produto->foto) }}" alt="Foto atual de {{ $produto->nome }}" class="size-20 rounded-xl border border-linha object-cover">
+            <label class="flex items-center gap-2 text-sm text-suave">
+                <input type="checkbox" name="remover_foto" value="1" class="size-4 accent-[var(--c-esgotado)]">
+                Remover foto
+            </label>
+        </div>
+    @endif
+
+    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp"
+        @class(['campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-fundo file:px-4 file:py-1.5 file:text-sm', 'campo-erro' => $errors->has('foto')])>
+    @error('foto')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
 <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
 
     <!-- Preço: o "R$" fica fixo dentro do campo -->
