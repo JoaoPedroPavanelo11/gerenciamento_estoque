@@ -15,7 +15,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Aviso de reposição:** todo dia às 8h, quem tem produto abaixo do estoque mínimo recebe um e-mail com a lista.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
 - **Lixeira:** produto excluído fica 30 dias na lixeira, de onde dá para restaurar ou apagar de vez. Depois disso ele some sozinho.
-- **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar ou excluir o produto apaga o arquivo antigo.
+- **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar a foto apaga a antiga, e a foto sai do disco quando o produto é apagado de vez da lixeira.
 - **Estoque mínimo por produto:** cada produto tem o seu (parafuso pode avisar com 100 unidades, betoneira com 1). O aviso de estoque baixo, o filtro e o dashboard usam esse número.
 - **Fornecedores:** cadastro com CNPJ, telefone e e-mail. Cada produto pode ter o seu fornecedor. Excluir um fornecedor não apaga os produtos, eles só ficam sem fornecedor.
 - **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
