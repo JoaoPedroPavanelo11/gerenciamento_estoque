@@ -27,6 +27,7 @@ class HistoricoProduto extends Model
         'preco' => 'Preço',
         'custo_medio' => 'Custo médio',
         'quantidade' => 'Quantidade',
+        'estoque_minimo' => 'Estoque mínimo',
         'descricao' => 'Descrição',
     ];
 
