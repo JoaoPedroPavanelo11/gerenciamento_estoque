@@ -4,9 +4,8 @@ namespace App\Assistente\Dominio\Portas;
 
 interface BuscaDeCategorias
 {
-    // Ignora maiúsculas e acentos: "eletrica" acha "Elétrica"
-    public function idPorNome(string $nome): ?int;
+    public function nomeDaCategoria(int $categoriaId): ?string;
 
-    /** @return list<string> */
-    public function nomes(): array;
+    /** @return list<array{id: int, nome: string}> */
+    public function listar(): array;
 }
