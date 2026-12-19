@@ -206,6 +206,11 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @forelse ($produtos as $produto)
                 <article class="cartao card-sobe flex flex-col gap-2">
+                    @if ($produto->foto)
+                        <img src="{{ Storage::url($produto->foto) }}" alt="{{ $produto->nome }}" loading="lazy"
+                            class="-mx-1 mb-1 aspect-[4/3] w-[calc(100%+0.5rem)] rounded-2xl object-cover">
+                    @endif
+
                     <div class="flex items-start justify-between gap-2">
                         <h3 class="text-lg font-medium leading-snug">{{ $produto->nome }}</h3>
 
