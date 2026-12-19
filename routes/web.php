@@ -67,8 +67,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/fornecedores/{id}', [FornecedorController::class, 'update'])->whereNumber('id');
     Route::delete('/fornecedores/{id}', [FornecedorController::class, 'destroy'])->whereNumber('id');
 
-    // Chat da lateral: propõe a ação e só altera o estoque depois do Confirmar
-    Route::post('/assistente/mensagem', [AssistenteController::class, 'mensagem'])->middleware('throttle:30,1');
+    // Assistente da lateral: propõe a ação e só altera o estoque depois do Confirmar
+    Route::get('/assistente/opcoes', [AssistenteController::class, 'opcoes']);
+    Route::post('/assistente/propor', [AssistenteController::class, 'propor'])->middleware('throttle:30,1');
     Route::post('/assistente/confirmar', [AssistenteController::class, 'confirmar']);
     Route::post('/assistente/cancelar', [AssistenteController::class, 'cancelar']);
 
