@@ -27,7 +27,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Relatório em PDF:** você escolhe os produtos e o PDF é gerado em segundo plano, pela fila. Quando fica pronto, aparece o botão de baixar.
 - **API REST:** login por token (Sanctum), consulta de produtos e registro de entradas e saídas, para um app ou outro sistema usar o estoque.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
-- Tema claro e escuro.
+- Tema claro e escuro, e layout que funciona no celular (o menu e os filtros ficam atrás do botão Menu).
 
 ## Tecnologias
 
