@@ -13,6 +13,10 @@ class Relatorio extends Model
 
     public const FALHOU = 'falhou';
 
+    protected $attributes = [
+        'status' => self::PENDENTE,
+    ];
+
     protected $fillable = [
         'nome_arquivo',
         'titulo',

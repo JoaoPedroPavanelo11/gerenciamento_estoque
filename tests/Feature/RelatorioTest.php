@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\GerarRelatorioPdf;
 use App\Models\Produto;
+use App\Models\Relatorio;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RelatorioTest extends TestCase
@@ -102,21 +106,65 @@ class RelatorioTest extends TestCase
             ->assertSessionHasErrors('relatorio');
     }
 
-    public function test_gerar_baixa_o_pdf_com_o_nome_escolhido(): void
+    public function test_gerar_coloca_o_pdf_na_fila(): void
     {
+        Queue::fake();
+
         $banana = $this->produto('Banana', 12);
         $arroz = $this->produto('Arroz', 3);
 
-        $resposta = $this->actingAs($this->usuario)
+        $this->actingAs($this->usuario)
             ->withSession(['relatorio' => [$banana->id, $arroz->id]])
+            ->from('/produtos/relatorio')
             ->post('/produtos/relatorio/pdf', [
                 'nome_arquivo' => 'Estoque Cliente Maria',
                 'cliente' => 'Maria',
                 'observacao' => 'Valores sujeitos a alteração.',
-            ]);
+            ])
+            ->assertRedirect('/produtos/relatorio')
+            ->assertSessionHas('msg');
 
-        $resposta->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->assertStringContainsString('estoque-cliente-maria.pdf', $resposta->headers->get('content-disposition'));
+        $relatorio = Relatorio::sole();
+
+        $this->assertSame('estoque-cliente-maria', $relatorio->nome_arquivo);
+        $this->assertSame('Relatório de Estoque', $relatorio->titulo);
+        $this->assertSame([$banana->id, $arroz->id], $relatorio->itens);
+        $this->assertSame(Relatorio::PENDENTE, $relatorio->status);
+
+        Queue::assertPushed(GerarRelatorioPdf::class, fn (GerarRelatorioPdf $job) => $job->relatorio->is($relatorio));
+    }
+
+    public function test_job_salva_o_pdf_e_marca_como_pronto(): void
+    {
+        Storage::fake();
+
+        $banana = $this->produto('Banana', 12);
+        $relatorio = $this->usuario->relatorios()->create([
+            'nome_arquivo' => 'estoque',
+            'titulo' => 'Relatório de Estoque',
+            'itens' => [$banana->id],
+        ]);
+
+        (new GerarRelatorioPdf($relatorio))->handle();
+
+        $relatorio->refresh();
+
+        $this->assertSame(Relatorio::PRONTO, $relatorio->status);
+        Storage::assertExists($relatorio->caminho);
+        $this->assertStringStartsWith('%PDF', Storage::get($relatorio->caminho));
+    }
+
+    public function test_job_que_falhou_marca_o_relatorio(): void
+    {
+        $relatorio = $this->usuario->relatorios()->create([
+            'nome_arquivo' => 'estoque',
+            'titulo' => 'Relatório de Estoque',
+            'itens' => [],
+        ]);
+
+        (new GerarRelatorioPdf($relatorio))->failed(new \RuntimeException('DomPDF caiu'));
+
+        $this->assertSame(Relatorio::FALHOU, $relatorio->refresh()->status);
     }
 
     public function test_pdf_ignora_produto_excluido_depois_de_adicionado(): void
