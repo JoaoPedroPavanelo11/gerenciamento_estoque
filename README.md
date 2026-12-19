@@ -13,6 +13,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
+- **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar ou excluir o produto apaga o arquivo antigo.
 - **Estoque mínimo por produto:** cada produto tem o seu (parafuso pode avisar com 100 unidades, betoneira com 1). O aviso de estoque baixo, o filtro e o dashboard usam esse número.
 - **Fornecedores:** cadastro com CNPJ, telefone e e-mail. Cada produto pode ter o seu fornecedor. Excluir um fornecedor não apaga os produtos, eles só ficam sem fornecedor.
 - **Movimentações:** entrada (compra, devolução de cliente), saída (venda, perda, uso interno, devolução ao fornecedor) e ajuste de inventário. O saldo nunca fica negativo.
@@ -67,6 +68,7 @@ Outros detalhes:
 - O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
 - O assistente recebe o texto pela porta `InterpretadorDeMensagem`. Hoje quem responde é o `InterpretadorDeComandosFixos`, com expressões regulares e sem custo; um adapter com IA pode entrar no lugar dele sem mexer no resto. O comando espera a confirmação na sessão (`ComandoPendenteNaSessao`), e o `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo chat aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
 - O PDF do relatório é gerado pelo job `GerarRelatorioPdf` (explico abaixo).
+- A foto do produto não passa pelo domínio: é arquivo, não regra de estoque. Quem cuida dela é o `FotoDoProduto`, que salva no disco `public` e apaga a foto antiga.
 - O cadastro de fornecedores é um CRUD simples, direto no Eloquent, com a validação num `FormRequest`. Como não tem regra de negócio, não vi motivo para passar pelo domínio. O vínculo com o produto, sim, passa pelos casos de uso de `app/Estoque`.
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
@@ -94,7 +96,7 @@ Você vai precisar de PHP 8.3+, Composer e Node 22+.
 ```bash
 git clone https://github.com/JoaoPedroPavanelo11/gerenciamento_estoque.git
 cd gerenciamento_estoque
-composer setup          # dependências, .env, chave, migrations e build do front
+composer setup          # dependências, .env, chave, migrations, storage:link e build do front
 php artisan db:seed     # conta de demonstração com alguns produtos
 composer dev
 ```
