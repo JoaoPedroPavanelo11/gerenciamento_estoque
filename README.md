@@ -18,7 +18,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
 - **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
 - **Assistente:** um chat na lateral do estoque que entende comandos como `entrada 20 areia a 6,50`, `saida 5 cimento a 42`, `ajustar areia para 30`, `cadastrar ...` e `excluir ...`. Ele só mostra o que vai fazer; o estoque muda depois que você clica em Confirmar. A conversa fica só na aba do navegador.
-- **Relatório em PDF:** você escolhe os produtos e baixa o relatório.
+- **Relatório em PDF:** você escolhe os produtos e o PDF é gerado em segundo plano, pela fila. Quando fica pronto, aparece o botão de baixar.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
 - Tema claro e escuro.
 
@@ -63,9 +63,25 @@ Outros detalhes:
 
 - O caso de uso `DarBoasVindas` só conhece a porta `EnvioDeBoasVindas`. Quem manda o e-mail de verdade é o adapter `EnvioDeBoasVindasPorEmail`, que coloca o envio na fila para o cadastro não esperar o servidor de e-mail.
 - O assistente recebe o texto pela porta `InterpretadorDeMensagem`. Hoje quem responde é o `InterpretadorDeComandosFixos`, com expressões regulares e sem custo; um adapter com IA pode entrar no lugar dele sem mexer no resto. O comando espera a confirmação na sessão (`ComandoPendenteNaSessao`), e o `ConfirmarComando` usa os mesmos casos de uso das telas, então a venda feita pelo chat aparece no extrato como qualquer outra, marcada como "Registrado pelo assistente".
+- O PDF do relatório é gerado pelo job `GerarRelatorioPdf` (explico abaixo).
 - O histórico é gravado por um `ProdutoObserver`, então nenhum controller precisa lembrar de registrar.
 - O login e a chave de acesso têm limite de tentativas, e as rotas são protegidas por `auth` e `guest`.
 - Cada pull request roda o Pint e os testes no PHP 8.4 e 8.5.
+
+## Relatório em PDF pela fila
+
+**Problema:** o DomPDF leva de meio segundo a alguns segundos para montar um relatório grande. Enquanto isso, a requisição fica presa e o processo do PHP não atende mais ninguém. Com vários usuários gerando PDF ao mesmo tempo, o sistema inteiro fica lento.
+
+**Solução:** o botão "Gerar PDF" só grava um registro na tabela `relatorios` com status `pendente` e coloca o job `GerarRelatorioPdf` na fila. A resposta volta na hora. Um worker (`php artisan queue:work`) pega o job, monta o PDF, salva em `storage/app/private/relatorios` e muda o status para `pronto`. A tela pergunta o status a cada 3 segundos e mostra o botão "Baixar" quando termina.
+
+Alguns cuidados:
+
+- O job não tem sessão nem usuário logado, por isso guarda no banco os ids dos produtos e os dados do formulário.
+- Os produtos são buscados de novo na hora de gerar: se um foi vendido ou excluído nesse meio tempo, o PDF sai com o estoque real.
+- Se o job falhar 3 vezes, o relatório fica como `falhou` e a tela avisa.
+- O download confere se o relatório é do usuário logado.
+
+**Trade-off:** agora o sistema depende de um worker rodando. Sem ele, o PDF fica pendente para sempre. Usei a fila `database` porque não precisa instalar nada; com mais volume, o Redis seria o próximo passo.
 
 ## Como rodar
 
@@ -85,9 +101,13 @@ Abra http://localhost:8000 e entre com a conta de demonstração:
 |---|---|
 | demo@estoque.test | senha12345 |
 
+### Fila
+
+O `composer dev` já sobe a fila, que é usada pelo relatório em PDF e pelos e-mails. Rodando sem ele, abra outro terminal com `php artisan queue:work`.
+
 ### E-mails
 
-O `composer dev` já sobe a fila. Com `MAIL_MAILER=log` (o padrão do `.env.example`), o e-mail de boas-vindas não sai de verdade: ele aparece em `storage/logs/laravel.log`. Para enviar, troque no `.env` pelos dados de um SMTP (o Gmail funciona com uma senha de app):
+Com `MAIL_MAILER=log` (o padrão do `.env.example`), o e-mail de boas-vindas não sai de verdade: ele aparece em `storage/logs/laravel.log`. Para enviar, troque no `.env` pelos dados de um SMTP (o Gmail funciona com uma senha de app):
 
 ```env
 MAIL_MAILER=smtp
