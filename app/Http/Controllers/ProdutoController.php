@@ -10,6 +10,7 @@ use App\Models\Categoria;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\ResumoEstoque;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
@@ -217,18 +218,74 @@ class ProdutoController extends Controller
     // Monta a tela de produtos de um dono (o proprio usuario ou outra empresa)
     private function listar(Request $request, Usuario $dono, bool $ehDono)
     {
-        $query = $dono->produtos()->with('categoria');
+        $filtros = $this->filtrosDaTela($request, $dono);
 
-        $busca = is_string($request->input('busca')) ? $request->input('busca') : '';
+        $produtos = $this->produtosFiltrados($dono, $filtros)->get();
 
-        if ($busca !== '') {
-            // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
-            // (no PostgreSQL o LIKE diferencia maiuscula de minuscula)
-            $query->whereRaw('LOWER(nome) LIKE ?', ['%'.mb_strtolower($busca).'%']);
+        // Empresas que o usuario ja desbloqueou nessa sessão (com a chave ainda valida)
+        $empresasLiberadas = Usuario::whereIn('id', array_keys($request->session()->get('acessos', [])))
+            ->get()
+            ->filter(fn (Usuario $empresa) => $this->temAcesso($request, $empresa));
+
+        // Posição do slider na tela: o valor filtrado, ou o final dele (sem limite)
+        $precoTeto = $filtros['precoTeto'];
+        $precoSlider = $filtros['precoMax'] ?? $precoTeto;
+
+        // Conta no estoque inteiro, sem os filtros da tela
+        $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
+        $produtosSemCategoria = $ehDono ? $dono->produtos()->semCategoriaComEstoque()->count() : 0;
+
+        $resumo = ResumoEstoque::de($dono);
+
+        $categorias = Categoria::todas();
+
+        return view('produtos.index', [
+            ...compact('produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'categorias'),
+            'ordem' => $filtros['ordem'],
+            'situacao' => $filtros['situacao'],
+            'busca' => $filtros['busca'],
+            'categoria' => $filtros['categoria'],
+        ]);
+    }
+
+    // Lê os filtros da URL uma vez só. A tela e o CSV usam o mesmo resultado
+    private function filtrosDaTela(Request $request, Usuario $dono): array
+    {
+        // O slider de preço vai de 0 até o produto mais caro desse estoque.
+        // Slider no final = "sem limite": so filtra quando o valor escolhido fica ABAIXO do teto.
+        $precoTeto = $this->precoTeto($dono);
+        $precoMax = $request->input('preco_max');
+        $filtrandoPreco = is_numeric($precoMax) && $precoMax < $precoTeto;
+
+        // Filtrando por preço, o padrao passa a ser do menor para o maior preço
+        $ordem = $request->input('ordem', 'recentes');
+
+        if ($filtrandoPreco && $ordem === 'recentes') {
+            $ordem = 'menor_preco';
         }
 
-        $situacao = $this->situacoesEscolhidas($request);
-        // Função para filtrar o produto , ele precisa bater com pelo menos 1 situação marcada
+        return [
+            'busca' => is_string($request->input('busca')) ? $request->input('busca') : '',
+            'situacao' => $this->situacoesEscolhidas($request),
+            'categoria' => $this->categoriasEscolhidas($request),
+            'precoTeto' => $precoTeto,
+            'precoMax' => $filtrandoPreco ? $precoMax : null,
+            'ordem' => $ordem,
+        ];
+    }
+
+    private function produtosFiltrados(Usuario $dono, array $filtros): HasMany
+    {
+        $query = $dono->produtos()->with('categoria');
+
+        if ($filtros['busca'] !== '') {
+            // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto
+            // (no PostgreSQL o LIKE diferencia maiuscula de minuscula)
+            $query->whereRaw('LOWER(nome) LIKE ?', ['%'.mb_strtolower($filtros['busca']).'%']);
+        }
+
+        $situacao = $filtros['situacao'];
+        // O produto precisa bater com pelo menos 1 situação marcada
         $query->where(function ($q) use ($situacao) {
 
             if (in_array('esgotado', $situacao)) {
@@ -244,7 +301,7 @@ class ProdutoController extends Controller
             }
         });
 
-        $categoria = $this->categoriasEscolhidas($request);
+        $categoria = $filtros['categoria'];
 
         $query->where(function ($q) use ($categoria) {
             $ids = Categoria::todas()->whereIn('slug', $categoria)->pluck('id');
@@ -258,54 +315,17 @@ class ProdutoController extends Controller
             }
         });
 
-        // O slider de preço vai de 0 até o produto mais caro desse estoque.
-        // Slider no final = "sem limite": so filtra quando o valor escolhido fica ABAIXO do teto.
-        // (antes o slider parava em 5000 e escondia os produtos mais caros mesmo sem mexer nele)
-        $precoTeto = $this->precoTeto($dono);
-        $precoMax = $request->input('preco_max');
-        $filtrandoPreco = is_numeric($precoMax) && $precoMax < $precoTeto;
-
-        if ($filtrandoPreco) {
-            $query->where('preco', '<=', $precoMax);
+        if ($filtros['precoMax'] !== null) {
+            $query->where('preco', '<=', $filtros['precoMax']);
         }
 
-        // Ordenação escolhida no select "Ordenar por" (padrao: mais recentes).
-        // Filtrando por preço, o padrao passa a ser do menor para o maior preço.
-        $ordem = $request->input('ordem', 'recentes');
-
-        if ($filtrandoPreco && $ordem === 'recentes') {
-            $ordem = 'menor_preco';
-        }
-
-        match ($ordem) {
+        match ($filtros['ordem']) {
             'menor_preco' => $query->orderBy('preco'),
             'nome' => $query->orderBy('nome'),
             default => $query->latest(),
         };
 
-        $produtos = $query->get();
-
-        // Empresas que o usuario ja desbloqueou nessa sessão (com a chave ainda valida)
-        $empresasLiberadas = Usuario::whereIn('id', array_keys($request->session()->get('acessos', [])))
-            ->get()
-            ->filter(fn (Usuario $empresa) => $this->temAcesso($request, $empresa));
-
-        // Posição do slider na tela: o valor filtrado, ou o final dele (sem limite)
-        $precoSlider = $filtrandoPreco ? $precoMax : $precoTeto;
-
-        // Conta no estoque inteiro, sem os filtros da tela
-        $produtosSemCusto = $ehDono ? $dono->produtos()->where('custo_pendente', true)->count() : 0;
-        $produtosSemCategoria = $ehDono ? $dono->produtos()->semCategoriaComEstoque()->count() : 0;
-
-        $resumo = ResumoEstoque::de($dono);
-
-        $categorias = Categoria::todas();
-
-        return view('produtos.index', compact(
-            'produtos', 'dono', 'ehDono', 'empresasLiberadas', 'precoTeto', 'precoSlider', 'ordem', 'produtosSemCusto', 'produtosSemCategoria', 'resumo', 'situacao', 'busca', 'categoria', 'categorias'
-        ));
-
-        // compact('produtos') pega a variavel $produtos e envia para view
+        return $query;
     }
 
     // Aceita ?situacao=baixo e ?situacao[]=baixo; qualquer outro valor é ignorado
