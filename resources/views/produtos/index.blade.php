@@ -195,7 +195,12 @@
         <!-- Produtos -->
         <div id="produtos" class="mb-5 flex scroll-mt-6 items-baseline justify-between gap-4">
             <h3 class="titulo text-[2rem]">Produtos</h3>
-            <p class="text-sm text-suave">{{ $produtos->count() }} produtos cadastrados</p>
+            <div class="flex items-center gap-4">
+                <p class="text-sm text-suave">{{ $produtos->count() }} produtos cadastrados</p>
+                @if ($ehDono && $produtos->isNotEmpty())
+                    <a href="/produtos/exportar?{{ http_build_query(request()->query()) }}" class="link text-sm">Exportar CSV</a>
+                @endif
+            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

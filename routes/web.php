@@ -27,6 +27,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/produtos', [ProdutoController::class, 'index']);
     Route::get('/produtos/create', [ProdutoController::class, 'create']);
+    Route::get('/produtos/exportar', [ProdutoController::class, 'exportar']);
     // Historico do proprio estoque (so o dono ve, quem entra pela chave nao tem acesso)
     Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
