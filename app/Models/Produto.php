@@ -49,6 +49,11 @@ class Produto extends Model
         return $this->belongsTo(Categoria::class);
     }
 
+    public function fornecedor(): BelongsTo
+    {
+        return $this->belongsTo(Fornecedor::class);
+    }
+
     // Produto antigo, de antes da categoria ser obrigatória, que ainda tem unidades em estoque
     public function scopeSemCategoriaComEstoque(Builder $query): void
     {

@@ -106,4 +106,57 @@ class FornecedorTest extends TestCase
 
         $this->assertSame('Casa do Construtor', $fornecedor->refresh()->nome);
     }
+
+    private function dadosDoProduto(array $extra = []): array
+    {
+        return array_merge(['categoria_id' => $this->categoriaId(), 'nome' => 'Cimento', 'preco' => '39,90', 'quantidade' => 10, 'custo_unitario' => '30', 'estoque_minimo' => 5], $extra);
+    }
+
+    public function test_produto_e_cadastrado_com_o_fornecedor(): void
+    {
+        $fornecedor = $this->usuario->fornecedores()->create(['nome' => 'Depósito São José']);
+
+        $this->actingAs($this->usuario)
+            ->post('/produtos', $this->dadosDoProduto(['fornecedor_id' => $fornecedor->id]))
+            ->assertRedirect('/produtos');
+
+        $this->assertSame($fornecedor->id, $this->usuario->produtos()->sole()->fornecedor_id);
+
+        $this->get('/produtos')->assertSee('Fornecedor: Depósito São José');
+        $this->get('/fornecedores')->assertSee('1 produto');
+    }
+
+    public function test_produto_nao_aceita_fornecedor_de_outro_usuario(): void
+    {
+        $doOutro = $this->outroUsuario()->fornecedores()->create(['nome' => 'Casa do Construtor']);
+
+        $this->actingAs($this->usuario)
+            ->post('/produtos', $this->dadosDoProduto(['fornecedor_id' => $doOutro->id]))
+            ->assertSessionHasErrors('fornecedor_id');
+
+        $this->assertSame(0, $this->usuario->produtos()->count());
+    }
+
+    public function test_edicao_tira_o_fornecedor_do_produto(): void
+    {
+        $fornecedor = $this->usuario->fornecedores()->create(['nome' => 'Depósito São José']);
+        $this->actingAs($this->usuario)->post('/produtos', $this->dadosDoProduto(['fornecedor_id' => $fornecedor->id]));
+        $produto = $this->usuario->produtos()->sole();
+
+        $this->put("/produtos/{$produto->id}", $this->dadosDoProduto(['fornecedor_id' => '']))->assertRedirect('/produtos');
+
+        $this->assertNull($produto->refresh()->fornecedor_id);
+    }
+
+    public function test_excluir_o_fornecedor_mantem_os_produtos(): void
+    {
+        $fornecedor = $this->usuario->fornecedores()->create(['nome' => 'Depósito São José']);
+        $this->actingAs($this->usuario)->post('/produtos', $this->dadosDoProduto(['fornecedor_id' => $fornecedor->id]));
+
+        $this->delete("/fornecedores/{$fornecedor->id}");
+
+        $produto = $this->usuario->produtos()->sole();
+        $this->assertSame('Cimento', $produto->nome);
+        $this->assertNull($produto->fornecedor_id);
+    }
 }

@@ -42,7 +42,7 @@ class HistoricoProdutoTest extends TestCase
         $this->assertSame('Areia', $registro->produto_nome);
         $this->assertSame($this->usuario->id, $registro->usuario_id);
         $this->assertNull($registro->antes);
-        $this->assertSame(['nome' => 'Areia', 'categoria_id' => $this->categoriaId(), 'preco' => '120.50', 'custo_medio' => '90.0000', 'quantidade' => 8, 'estoque_minimo' => 10, 'descricao' => 'Metro'], $registro->depois);
+        $this->assertSame(['nome' => 'Areia', 'categoria_id' => $this->categoriaId(), 'preco' => '120.50', 'custo_medio' => '90.0000', 'quantidade' => 8, 'estoque_minimo' => 10, 'descricao' => 'Metro', 'fornecedor_id' => null], $registro->depois);
     }
 
     public function test_edicao_registra_so_os_campos_que_mudaram_com_antes_e_depois(): void
@@ -80,7 +80,7 @@ class HistoricoProdutoTest extends TestCase
 
         $this->assertSame('excluido', $registro->acao);
         $this->assertSame('Cimento', $registro->produto_nome);
-        $this->assertSame(['nome' => 'Cimento', 'categoria_id' => $this->categoriaId(), 'preco' => '39.00', 'custo_medio' => '0.0000', 'quantidade' => 5, 'estoque_minimo' => 10, 'descricao' => 'Saco 50kg'], $registro->antes);
+        $this->assertSame(['nome' => 'Cimento', 'categoria_id' => $this->categoriaId(), 'preco' => '39.00', 'custo_medio' => '0.0000', 'quantidade' => 5, 'estoque_minimo' => 10, 'descricao' => 'Saco 50kg', 'fornecedor_id' => null], $registro->antes);
         $this->assertNull($registro->depois);
 
         // O historico do produto continua existindo depois que ele saiu da tabela produtos

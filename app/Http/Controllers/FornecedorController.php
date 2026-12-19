@@ -10,6 +10,7 @@ class FornecedorController extends Controller
     public function index(Request $request)
     {
         $fornecedores = $request->user()->fornecedores()
+            ->withCount('produtos')
             ->orderBy('nome')
             ->get();
 
@@ -44,6 +45,7 @@ class FornecedorController extends Controller
         return redirect('/fornecedores')->with('msg', "\"{$fornecedor->nome}\" atualizado.");
     }
 
+    // Os produtos dele continuam no estoque, só ficam sem fornecedor (nullOnDelete na migration)
     public function destroy(Request $request, int $id)
     {
         $fornecedor = $request->user()->fornecedores()->findOrFail($id);

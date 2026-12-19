@@ -27,6 +27,9 @@
                     </div>
 
                     <div class="flex shrink-0 items-center gap-3">
+                        <span class="text-sm text-suave">
+                            {{ $fornecedor->produtos_count }} {{ $fornecedor->produtos_count === 1 ? 'produto' : 'produtos' }}
+                        </span>
                         <a href="/fornecedores/{{ $fornecedor->id }}/edit" class="botao-contorno botao-p">Editar</a>
                         <form action="/fornecedores/{{ $fornecedor->id }}" method="POST"
                             onsubmit="return confirm(@js("Excluir {$fornecedor->nome}? Os produtos dele continuam no estoque, só ficam sem fornecedor."))">
