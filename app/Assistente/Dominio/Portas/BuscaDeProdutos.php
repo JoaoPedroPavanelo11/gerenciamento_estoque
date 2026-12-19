@@ -2,12 +2,14 @@
 
 namespace App\Assistente\Dominio\Portas;
 
+// Sempre só entre os produtos do usuário
 interface BuscaDeProdutos
 {
-    /**
-     * Sem diferenciar maiúsculas e minúsculas, e só entre os produtos do usuário.
-     *
-     * @return list<int>
-     */
-    public function idsPorNome(int $usuarioId, string $nome): array;
+    public function nomeDoProduto(int $usuarioId, int $produtoId): ?string;
+
+    // Sem diferenciar maiúsculas e minúsculas
+    public function existeProdutoChamado(int $usuarioId, string $nome): bool;
+
+    /** @return list<array{id: int, nome: string, quantidade: int, preco: float, custoMedio: float}> */
+    public function listar(int $usuarioId): array;
 }
