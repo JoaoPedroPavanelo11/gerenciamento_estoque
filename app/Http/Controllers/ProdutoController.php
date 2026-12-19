@@ -7,6 +7,7 @@ use App\Estoque\Aplicacao\EditarProduto;
 use App\Estoque\Aplicacao\ExcluirProduto;
 use App\Estoque\Aplicacao\InformarCusto;
 use App\Models\Categoria;
+use App\Models\HistoricoProduto;
 use App\Models\Produto;
 use App\Models\Usuario;
 use App\Services\ResumoEstoque;
@@ -16,6 +17,12 @@ use Illuminate\Support\Arr;
 
 class ProdutoController extends Controller
 {
+    private const SITUACOES = [
+        'em_estoque' => 'Em estoque',
+        'baixo' => 'Estoque baixo',
+        'esgotado' => 'Esgotado',
+    ];
+
     // Estoque do proprio usuario logado
     public function index(Request $request)
     {
@@ -68,6 +75,39 @@ class ProdutoController extends Controller
         $request->user()->trocarChaveAcesso();
 
         return redirect('/produtos')->with('msg', 'Chave de acesso trocada. A chave antiga não funciona mais.');
+    }
+
+    // Baixa os produtos da tela em CSV, com os mesmos filtros que estão aplicados
+    public function exportar(Request $request)
+    {
+        $dono = $request->user();
+        $produtos = $this->produtosFiltrados($dono, $this->filtrosDaTela($request, $dono));
+        $nomeArquivo = 'produtos-'.now(HistoricoProduto::FUSO)->format('d-m-Y').'.csv';
+
+        return response()->streamDownload(function () use ($produtos) {
+            $arquivo = fopen('php://output', 'w');
+
+            // BOM: sem ele o Excel abre os acentos errado
+            fwrite($arquivo, "\u{FEFF}");
+
+            fputcsv($arquivo, ['Nome', 'Categoria', 'Descrição', 'Preço', 'Quantidade', 'Estoque mínimo', 'Situação', 'Custo médio'], ';');
+
+            // cursor(): lê um produto por vez, sem carregar o estoque inteiro na memória
+            foreach ($produtos->cursor() as $produto) {
+                fputcsv($arquivo, [
+                    $produto->nome,
+                    $produto->categoria?->nome ?? 'Sem categoria',
+                    $produto->descricao,
+                    number_format($produto->preco, 2, ',', ''),
+                    $produto->quantidade,
+                    $produto->estoque_minimo,
+                    self::SITUACOES[$produto->situacao()],
+                    number_format($produto->custo_medio, 2, ',', ''),
+                ], ';');
+            }
+
+            fclose($arquivo);
+        }, $nomeArquivo, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function create()
