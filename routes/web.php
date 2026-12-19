@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/produtos/relatorio', [RelatorioController::class, 'limpar']);
     Route::post('/produtos/relatorio/{id}', [RelatorioController::class, 'adicionar'])->whereNumber('id');
     Route::delete('/produtos/relatorio/{id}', [RelatorioController::class, 'remover'])->whereNumber('id');
+    Route::get('/produtos/relatorio/{id}/baixar', [RelatorioController::class, 'baixar'])->whereNumber('id');
+    Route::get('/produtos/relatorio/{id}/status', [RelatorioController::class, 'status'])->whereNumber('id');
 
     // whereNumber: so aceita ID numerico (/produtos/abc/edit vira 404 em vez de erro)
     Route::get('/produtos/{id}/edit', [ProdutoController::class, 'edit'])->whereNumber('id');
