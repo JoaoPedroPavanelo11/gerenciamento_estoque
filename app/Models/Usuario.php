@@ -51,6 +51,11 @@ class Usuario extends Authenticatable
         return $this->hasMany(Movimentacao::class);
     }
 
+    public function relatorios(): HasMany
+    {
+        return $this->hasMany(Relatorio::class);
+    }
+
     // Gera uma chave no formato ABCDE-FGH23 (sem 0, O, 1 e I para ninguem confundir na hora de digitar)
     public static function gerarChaveAcesso(): string
     {
