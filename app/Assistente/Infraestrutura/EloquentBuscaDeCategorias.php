@@ -4,18 +4,18 @@ namespace App\Assistente\Infraestrutura;
 
 use App\Assistente\Dominio\Portas\BuscaDeCategorias;
 use App\Models\Categoria;
-use Illuminate\Support\Str;
 
 final class EloquentBuscaDeCategorias implements BuscaDeCategorias
 {
-    // Mesmo slug que a migration de categorias gera, por isso "eletrica" acha "Elétrica"
-    public function idPorNome(string $nome): ?int
+    public function nomeDaCategoria(int $categoriaId): ?string
     {
-        return Categoria::where('slug', Str::slug(str_replace('/', ' ', $nome)))->value('id');
+        return Categoria::todas()->firstWhere('id', $categoriaId)?->nome;
     }
 
-    public function nomes(): array
+    public function listar(): array
     {
-        return Categoria::todas()->pluck('nome')->all();
+        return Categoria::todas()
+            ->map(fn (Categoria $categoria) => ['id' => $categoria->id, 'nome' => $categoria->nome])
+            ->all();
     }
 }

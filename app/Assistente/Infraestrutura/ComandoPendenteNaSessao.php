@@ -42,7 +42,16 @@ final class ComandoPendenteNaSessao implements ComandoPendente
         $guardado = $this->sessao->get(self::CHAVE);
         $classe = self::TIPOS[$guardado['tipo'] ?? ''] ?? null;
 
-        return $classe === null ? null : new $classe(...$guardado['dados']);
+        if ($classe === null) {
+            return null;
+        }
+
+        // Os campos não batem quando o comando foi guardado por uma versão antiga do assistente
+        try {
+            return new $classe(...$guardado['dados']);
+        } catch (\Error) {
+            return null;
+        }
     }
 
     public function descartar(): void

@@ -3,6 +3,7 @@
 namespace Tests\Unit\Assistente\EmMemoria;
 
 use App\Assistente\Dominio\Portas\BuscaDeProdutos;
+use App\Estoque\Dominio\Produto;
 use Tests\Unit\Estoque\EmMemoria\ProdutoRepositorioEmMemoria;
 
 class BuscaDeProdutosEmMemoria implements BuscaDeProdutos
@@ -11,16 +12,41 @@ class BuscaDeProdutosEmMemoria implements BuscaDeProdutos
         private ProdutoRepositorioEmMemoria $produtos,
     ) {}
 
-    public function idsPorNome(int $usuarioId, string $nome): array
+    public function nomeDoProduto(int $usuarioId, int $produtoId): ?string
     {
-        $ids = [];
+        $produto = $this->produtos->buscar($produtoId);
 
-        foreach ($this->produtos->todos() as $produto) {
-            if ($produto->usuarioId() === $usuarioId && mb_strtolower($produto->nome()) === mb_strtolower($nome)) {
-                $ids[] = $produto->id();
+        return $produto?->usuarioId() === $usuarioId ? $produto->nome() : null;
+    }
+
+    public function existeProdutoChamado(int $usuarioId, string $nome): bool
+    {
+        foreach ($this->doUsuario($usuarioId) as $produto) {
+            if (mb_strtolower($produto->nome()) === mb_strtolower(trim($nome))) {
+                return true;
             }
         }
 
-        return $ids;
+        return false;
+    }
+
+    public function listar(int $usuarioId): array
+    {
+        return array_map(fn (Produto $produto) => [
+            'id' => $produto->id(),
+            'nome' => $produto->nome(),
+            'quantidade' => $produto->quantidade(),
+            'preco' => $produto->preco(),
+            'custoMedio' => $produto->custoMedio(),
+        ], $this->doUsuario($usuarioId));
+    }
+
+    /** @return list<Produto> */
+    private function doUsuario(int $usuarioId): array
+    {
+        return array_values(array_filter(
+            $this->produtos->todos(),
+            fn (Produto $produto) => $produto->usuarioId() === $usuarioId,
+        ));
     }
 }
