@@ -34,34 +34,61 @@ class AssistenteTest extends TestCase
             'nome' => $nome,
             'preco' => 10,
             'quantidade' => $quantidade,
-            'categoria_id' => Categoria::where('nome', 'Material')->value('id'),
+            'categoria_id' => $this->material(),
         ]);
     }
 
-    private function enviar(string $mensagem)
+    private function material(): int
     {
-        return $this->actingAs($this->dono)->postJson('/assistente/mensagem', ['mensagem' => $mensagem]);
+        return Categoria::where('nome', 'Material')->value('id');
+    }
+
+    private function propor(array $dados)
+    {
+        return $this->actingAs($this->dono)->postJson('/assistente/propor', $dados);
+    }
+
+    private function confirmar()
+    {
+        return $this->actingAs($this->dono)->postJson('/assistente/confirmar');
     }
 
     public function test_precisa_estar_logado(): void
     {
-        $this->postJson('/assistente/mensagem', ['mensagem' => 'ajuda'])->assertUnauthorized();
+        $this->getJson('/assistente/opcoes')->assertUnauthorized();
+        $this->postJson('/assistente/propor', ['acao' => 'exclusao', 'produto_id' => 1])->assertUnauthorized();
         $this->postJson('/assistente/confirmar')->assertUnauthorized();
     }
 
-    public function test_mensagem_so_propoe_e_o_confirmar_altera_o_estoque(): void
+    public function test_opcoes_trazem_os_produtos_do_usuario_e_as_categorias(): void
+    {
+        $areia = $this->produto($this->dono, 'Areia', 10);
+        $this->produto($this->usuario('outro@teste.com'), 'Martelo', 6);
+
+        $resposta = $this->actingAs($this->dono)->getJson('/assistente/opcoes')->assertOk();
+
+        $this->assertEquals(
+            [['id' => $areia->id, 'nome' => 'Areia', 'quantidade' => 10, 'preco' => 10, 'custoMedio' => 0]],
+            $resposta->json('produtos'),
+        );
+        $this->assertContains(['id' => $this->material(), 'nome' => 'Material'], $resposta->json('categorias'));
+    }
+
+    public function test_propor_so_mostra_e_o_confirmar_altera_o_estoque(): void
     {
         $areia = $this->produto($this->dono, 'Areia', 10);
 
-        $this->enviar('entrada 5 areia a 6,50')->assertOk()->assertExactJson([
-            'resposta' => 'Registrar a entrada de 5 un. de areia, a R$ 6,50 cada.',
-            'erro' => false,
-            'aguardaConfirmacao' => true,
-            'alterouEstoque' => false,
-        ]);
+        $this->propor(['acao' => 'entrada', 'produto_id' => $areia->id, 'quantidade' => 5, 'valor' => 6.5])
+            ->assertOk()
+            ->assertExactJson([
+                'resposta' => 'Registrar a entrada de 5 un. de Areia, a R$ 6,50 cada.',
+                'erro' => false,
+                'aguardaConfirmacao' => true,
+                'alterouEstoque' => false,
+            ]);
         $this->assertSame(10, $areia->fresh()->quantidade);
 
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')
+        $this->confirmar()
             ->assertOk()
             ->assertJson(['resposta' => 'Entrada registrada. Agora há 15 un. de Areia.', 'alterouEstoque' => true]);
 
@@ -74,38 +101,57 @@ class AssistenteTest extends TestCase
         ]);
     }
 
+    public function test_entrada_sem_valor_usa_o_custo_medio(): void
+    {
+        $areia = $this->produto($this->dono, 'Areia', 10);
+
+        $this->propor(['acao' => 'entrada', 'produto_id' => $areia->id, 'quantidade' => 5, 'valor' => null])
+            ->assertJson(['resposta' => 'Registrar a entrada de 5 un. de Areia, pelo custo médio atual.']);
+    }
+
     public function test_cancelar_nao_altera_nada(): void
     {
         $areia = $this->produto($this->dono, 'Areia', 10);
 
-        $this->enviar('excluir areia');
+        $this->propor(['acao' => 'exclusao', 'produto_id' => $areia->id]);
         $this->actingAs($this->dono)->postJson('/assistente/cancelar')->assertJson(['resposta' => 'Tudo bem, nada foi alterado.']);
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')->assertJson(['erro' => true]);
+        $this->confirmar()->assertJson(['erro' => true]);
 
         $this->assertNotNull($areia->fresh());
     }
 
-    public function test_cadastro_e_exclusao_pelo_chat(): void
+    public function test_cadastro_e_exclusao(): void
     {
-        $this->enviar('cadastrar Brita, preço 12, custo 7,50, 8 unidades, categoria material')->assertJson(['erro' => false]);
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')->assertJson(['resposta' => 'Brita cadastrado com 8 un.']);
+        $this->propor(['acao' => 'cadastro', 'nome' => 'Brita', 'quantidade' => 8, 'preco' => 12, 'custo' => 7.5, 'categoria_id' => $this->material()])
+            ->assertJson(['resposta' => 'Cadastrar o produto Brita: preço R$ 12,00, custo R$ 7,50, 8 un., categoria Material.']);
+        $this->confirmar()->assertJson(['resposta' => 'Brita cadastrado com 8 un.']);
 
         $brita = $this->dono->produtos()->where('nome', 'Brita')->firstOrFail();
         $this->assertSame(8, $brita->quantidade);
-        $this->assertSame(Categoria::where('nome', 'Material')->value('id'), $brita->categoria_id);
+        $this->assertSame($this->material(), $brita->categoria_id);
 
-        $this->enviar('excluir brita');
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')->assertJson(['erro' => false]);
+        $this->propor(['acao' => 'exclusao', 'produto_id' => $brita->id]);
+        $this->confirmar()->assertJson(['erro' => false]);
         $this->assertSoftDeleted($brita);
     }
 
-    public function test_saldo_insuficiente_volta_como_resposta_do_chat(): void
+    public function test_ajuste(): void
     {
-        $this->produto($this->dono, 'Cimento', 2);
+        $areia = $this->produto($this->dono, 'Areia', 10);
 
-        $this->enviar('saida 5 cimento');
+        $this->propor(['acao' => 'ajuste', 'produto_id' => $areia->id, 'quantidade' => 0]);
+        $this->confirmar()->assertJson(['resposta' => 'Estoque ajustado. Agora há 0 un. de Areia.']);
 
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')
+        $this->assertSame(0, $areia->fresh()->quantidade);
+    }
+
+    public function test_saldo_insuficiente_volta_como_resposta_do_assistente(): void
+    {
+        $cimento = $this->produto($this->dono, 'Cimento', 2);
+
+        $this->propor(['acao' => 'saida', 'produto_id' => $cimento->id, 'quantidade' => 5]);
+
+        $this->confirmar()
             ->assertOk()
             ->assertJson(['resposta' => 'Saldo insuficiente: há apenas 2 unidades.', 'erro' => true]);
     }
@@ -114,15 +160,54 @@ class AssistenteTest extends TestCase
     {
         $martelo = $this->produto($this->usuario('outro@teste.com'), 'Martelo', 6);
 
-        $this->enviar('excluir martelo')->assertJson(['erro' => true, 'aguardaConfirmacao' => false]);
-        $this->actingAs($this->dono)->postJson('/assistente/confirmar')->assertJson(['erro' => true]);
+        $this->propor(['acao' => 'exclusao', 'produto_id' => $martelo->id])->assertJson(['erro' => true, 'aguardaConfirmacao' => false]);
+        $this->confirmar()->assertJson(['erro' => true]);
 
         $this->assertNotNull($martelo->fresh());
     }
 
-    public function test_mensagem_vazia_e_recusada(): void
+    public function test_acao_desconhecida_e_recusada(): void
     {
-        $this->enviar('')->assertUnprocessable()->assertJsonValidationErrors('mensagem');
+        $this->propor(['acao' => 'vender tudo'])->assertUnprocessable()->assertJsonValidationErrors('acao');
+    }
+
+    public function test_cada_acao_pede_os_seus_campos(): void
+    {
+        $this->propor(['acao' => 'entrada'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['produto_id', 'quantidade'])
+            ->assertJsonMissingValidationErrors(['nome', 'preco', 'custo', 'categoria_id']);
+
+        $this->propor(['acao' => 'cadastro'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nome', 'quantidade', 'preco', 'custo', 'categoria_id'])
+            ->assertJsonMissingValidationErrors('produto_id');
+
+        $this->propor(['acao' => 'exclusao'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('produto_id')
+            ->assertJsonMissingValidationErrors('quantidade');
+    }
+
+    public function test_entrada_e_saida_precisam_de_pelo_menos_uma_unidade(): void
+    {
+        $areia = $this->produto($this->dono, 'Areia', 10);
+
+        $this->propor(['acao' => 'saida', 'produto_id' => $areia->id, 'quantidade' => 0])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['quantidade' => 'A quantidade precisa ser maior que zero.']);
+
+        $this->propor(['acao' => 'cadastro', 'nome' => 'Brita', 'quantidade' => 0, 'preco' => 12, 'custo' => 7.5, 'categoria_id' => $this->material()])
+            ->assertOk();
+    }
+
+    public function test_valor_negativo_e_recusado(): void
+    {
+        $areia = $this->produto($this->dono, 'Areia', 10);
+
+        $this->propor(['acao' => 'entrada', 'produto_id' => $areia->id, 'quantidade' => 1, 'valor' => -1])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['valor' => 'O valor não pode ser negativo.']);
     }
 
     public function test_painel_aparece_so_no_proprio_estoque(): void

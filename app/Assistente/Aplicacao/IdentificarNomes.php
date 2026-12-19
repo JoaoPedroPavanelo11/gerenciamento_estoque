@@ -6,7 +6,7 @@ use App\Assistente\Dominio\NomeNaoIdentificado;
 use App\Assistente\Dominio\Portas\BuscaDeCategorias;
 use App\Assistente\Dominio\Portas\BuscaDeProdutos;
 
-// Troca os nomes digitados no chat pelos ids que os casos de uso do estoque usam
+// Confere os ids escolhidos nas listas e devolve os nomes, usados para descrever o comando
 final class IdentificarNomes
 {
     public function __construct(
@@ -14,31 +14,22 @@ final class IdentificarNomes
         private BuscaDeCategorias $categorias,
     ) {}
 
-    public function produto(int $usuarioId, string $nome): int
+    public function produto(int $usuarioId, int $produtoId): string
     {
-        $ids = $this->produtos->idsPorNome($usuarioId, $nome);
-
-        if ($ids === []) {
-            throw new NomeNaoIdentificado("Não encontrei nenhum produto chamado \"{$nome}\" no seu estoque.");
-        }
-
-        if (count($ids) > 1) {
-            throw new NomeNaoIdentificado("Há mais de um produto chamado \"{$nome}\". Faça essa ação pela tela do produto.");
-        }
-
-        return $ids[0];
+        return $this->produtos->nomeDoProduto($usuarioId, $produtoId)
+            ?? throw new NomeNaoIdentificado('Não encontrei esse produto no seu estoque.');
     }
 
     public function garantirNomeLivre(int $usuarioId, string $nome): void
     {
-        if ($this->produtos->idsPorNome($usuarioId, $nome) !== []) {
+        if ($this->produtos->existeProdutoChamado($usuarioId, $nome)) {
             throw new NomeNaoIdentificado("Já existe um produto chamado \"{$nome}\" no seu estoque.");
         }
     }
 
-    public function categoria(string $nome): int
+    public function categoria(int $categoriaId): string
     {
-        return $this->categorias->idPorNome($nome)
-            ?? throw new NomeNaoIdentificado("Não conheço a categoria \"{$nome}\". As categorias são: ".implode(', ', $this->categorias->nomes()).'.');
+        return $this->categorias->nomeDaCategoria($categoriaId)
+            ?? throw new NomeNaoIdentificado('Essa categoria não existe.');
     }
 }

@@ -3,41 +3,59 @@
 namespace App\Assistente\Aplicacao;
 
 use App\Assistente\Dominio\Comando;
-use App\Assistente\Dominio\ComandoDeProduto;
+use App\Assistente\Dominio\Comandos\Ajuste;
 use App\Assistente\Dominio\Comandos\Cadastro;
+use App\Assistente\Dominio\Comandos\Entrada;
+use App\Assistente\Dominio\Comandos\Exclusao;
+use App\Assistente\Dominio\Comandos\Saida;
 use App\Assistente\Dominio\Portas\ComandoPendente;
-use App\Assistente\Dominio\Portas\InterpretadorDeMensagem;
 
-// Entende a mensagem e guarda o comando. Nada muda no estoque até o usuário confirmar
+// Monta o comando com as respostas do usuário e guarda. Nada muda no estoque até ele confirmar
 final class ProporComando
 {
     public function __construct(
-        private InterpretadorDeMensagem $interpretador,
         private IdentificarNomes $nomes,
         private ComandoPendente $pendente,
     ) {}
 
-    public function executar(int $usuarioId, string $mensagem): string
+    public function entrada(int $usuarioId, int $produtoId, int $quantidade, ?float $custoUnitario): string
+    {
+        return $this->guardar(fn () => new Entrada($produtoId, $this->nomes->produto($usuarioId, $produtoId), $quantidade, $custoUnitario));
+    }
+
+    public function saida(int $usuarioId, int $produtoId, int $quantidade, ?float $valorUnitario): string
+    {
+        return $this->guardar(fn () => new Saida($produtoId, $this->nomes->produto($usuarioId, $produtoId), $quantidade, $valorUnitario));
+    }
+
+    public function ajuste(int $usuarioId, int $produtoId, int $saldoContado): string
+    {
+        return $this->guardar(fn () => new Ajuste($produtoId, $this->nomes->produto($usuarioId, $produtoId), $saldoContado));
+    }
+
+    public function exclusao(int $usuarioId, int $produtoId): string
+    {
+        return $this->guardar(fn () => new Exclusao($produtoId, $this->nomes->produto($usuarioId, $produtoId)));
+    }
+
+    public function cadastro(int $usuarioId, string $nome, int $quantidade, float $preco, float $custo, int $categoriaId): string
+    {
+        return $this->guardar(function () use ($usuarioId, $nome, $quantidade, $preco, $custo, $categoriaId) {
+            $this->nomes->garantirNomeLivre($usuarioId, $nome);
+
+            return new Cadastro($nome, $quantidade, $preco, $custo, $categoriaId, $this->nomes->categoria($categoriaId));
+        });
+    }
+
+    // Descarta a proposta anterior antes, para um erro não deixar ela esperando confirmação
+    private function guardar(callable $montarComando): string
     {
         $this->pendente->descartar();
 
-        $comando = $this->interpretador->interpretar($mensagem);
-        $this->conferirNomes($usuarioId, $comando);
-
+        /** @var Comando $comando */
+        $comando = $montarComando();
         $this->pendente->guardar($comando);
 
         return $comando->descrever();
-    }
-
-    private function conferirNomes(int $usuarioId, Comando $comando): void
-    {
-        if ($comando instanceof ComandoDeProduto) {
-            $this->nomes->produto($usuarioId, $comando->produto());
-        }
-
-        if ($comando instanceof Cadastro) {
-            $this->nomes->garantirNomeLivre($usuarioId, $comando->nome);
-            $this->nomes->categoria($comando->categoria);
-        }
     }
 }
