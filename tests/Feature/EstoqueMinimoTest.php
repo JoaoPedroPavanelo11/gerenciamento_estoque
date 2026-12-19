@@ -85,4 +85,20 @@ class EstoqueMinimoTest extends TestCase
         $this->assertSame('em_estoque', $this->produto('Lixa', 1, 0)->situacao());
         $this->assertSame('esgotado', $this->produto('Prego', 0, 0)->situacao());
     }
+
+    public function test_filtros_e_dashboard_usam_o_minimo_de_cada_produto(): void
+    {
+        $this->produto('Parafuso', 80, 100);
+        $this->produto('Betoneira', 2, 1);
+        $this->produto('Prego', 0, 0);
+
+        $resposta = $this->actingAs($this->usuario)->get('/produtos?situacao[]=baixo');
+
+        $resposta->assertViewHas('produtos', fn ($produtos) => $produtos->pluck('nome')->all() === ['Parafuso']);
+        $resposta->assertViewHas('resumo', fn ($resumo) => $resumo->porSituacao === ['em_estoque' => 1, 'baixo' => 1, 'esgotado' => 1]
+            && $resumo->acabando->pluck('nome')->all() === ['Parafuso']);
+
+        $this->get('/produtos?situacao[]=em_estoque')
+            ->assertViewHas('produtos', fn ($produtos) => $produtos->pluck('nome')->all() === ['Betoneira']);
+    }
 }

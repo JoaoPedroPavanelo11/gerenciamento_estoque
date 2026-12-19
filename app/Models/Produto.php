@@ -55,6 +55,11 @@ class Produto extends Model
         $query->whereNull('categoria_id')->where('quantidade', '>', 0);
     }
 
+    public function scopeEstoqueBaixo(Builder $query): void
+    {
+        $query->where('quantidade', '>', 0)->whereColumn('quantidade', '<', 'estoque_minimo');
+    }
+
     public function movimentacoes(): HasMany
     {
         return $this->hasMany(Movimentacao::class);

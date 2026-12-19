@@ -237,7 +237,7 @@
                         <span class="titulo text-[1.7rem]">
                             R$ {{ number_format($produto->preco, 2, ',', '.') }}
                         </span>
-                        <span class="text-sm text-suave">{{ $produto->quantidade }} un.</span>
+                        <span class="text-sm text-suave" title="Estoque mínimo: {{ $produto->estoque_minimo }}">{{ $produto->quantidade }} un.</span>
                     </div>
 
                     {{-- So o dono do estoque pode editar e excluir. Quem entrou com a chave de acesso nao ve os botões --}}

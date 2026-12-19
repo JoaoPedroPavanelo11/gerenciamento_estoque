@@ -236,11 +236,11 @@ class ProdutoController extends Controller
             }
 
             if (in_array('em_estoque', $situacao)) {
-                $q->orWhere('quantidade', '>=', Produto::ESTOQUE_MINIMO);
+                $q->orWhere(fn ($emEstoque) => $emEstoque->where('quantidade', '>', 0)->whereColumn('quantidade', '>=', 'estoque_minimo'));
             }
 
             if (in_array('baixo', $situacao)) {
-                $q->orWhereBetween('quantidade', [1, Produto::ESTOQUE_MINIMO - 1]);
+                $q->orWhere(fn ($baixo) => $baixo->estoqueBaixo());
             }
         });
 
