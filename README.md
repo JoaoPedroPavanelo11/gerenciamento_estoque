@@ -12,6 +12,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
+- **Aviso de reposição:** todo dia às 8h, quem tem produto abaixo do estoque mínimo recebe um e-mail com a lista.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
 - **Lixeira:** produto excluído fica 30 dias na lixeira, de onde dá para restaurar ou apagar de vez. Depois disso ele some sozinho.
 - **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar a foto apaga a antiga, e a foto sai do disco quando o produto é apagado de vez da lixeira.
@@ -111,7 +112,7 @@ Abra http://localhost:8000 e entre com a conta de demonstração:
 
 ### Tarefas agendadas
 
-A limpeza da lixeira roda uma vez por dia pelo agendador do Laravel. Em desenvolvimento, deixe rodando num terminal:
+A limpeza da lixeira e o e-mail de reposição (8h, horário de Brasília) rodam pelo agendador do Laravel. Para mandar o aviso na hora, sem esperar: `php artisan estoque:avisar-estoque-baixo`. Em desenvolvimento, deixe rodando num terminal:
 
 ```bash
 php artisan schedule:work
