@@ -19,6 +19,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Histórico:** tudo o que muda no cadastro de um produto fica registrado, com o valor de antes e o de depois.
 - **Dashboard:** total em estoque, produtos acabando, entradas e saídas, e um gráfico por categoria.
 - **Assistente:** um chat na lateral do estoque que entende comandos como `entrada 20 areia a 6,50`, `saida 5 cimento a 42`, `ajustar areia para 30`, `cadastrar ...` e `excluir ...`. Ele só mostra o que vai fazer; o estoque muda depois que você clica em Confirmar. A conversa fica só na aba do navegador.
+- **Exportar CSV:** baixa a lista de produtos do jeito que está filtrada na tela, pronta para abrir no Excel.
 - **Relatório em PDF:** você escolhe os produtos e o PDF é gerado em segundo plano, pela fila. Quando fica pronto, aparece o botão de baixar.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
 - Tema claro e escuro.
