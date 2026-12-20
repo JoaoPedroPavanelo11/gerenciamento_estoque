@@ -26,7 +26,7 @@ class DescricaoDosComandosTest extends TestCase
     public function test_ajuste_exclusao_e_cadastro(): void
     {
         $this->assertSame('Ajustar o estoque de Areia para 0 un.', (new Ajuste(1, 'Areia', 0))->descrever());
-        $this->assertSame('Excluir o produto Areia permanentemente. Isso não pode ser desfeito.', (new Exclusao(1, 'Areia'))->descrever());
+        $this->assertSame('Mandar o produto Areia para a lixeira. Dá para restaurar em até 30 dias.', (new Exclusao(1, 'Areia'))->descrever());
         $this->assertSame(
             'Cadastrar o produto Brita: preço R$ 12,00, custo R$ 7,50, 8 un., categoria Material.',
             (new Cadastro('Brita', 8, 12.0, 7.5, 3, 'Material'))->descrever(),

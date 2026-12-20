@@ -5,8 +5,7 @@
 
     if (quantidade) {
         const previa = document.getElementById('previa-situacao');
-        // O limite vem do PHP (Produto::ESTOQUE_MINIMO) pelo atributo data-estoque-minimo
-        const estoqueMinimo = Number(quantidade.dataset.estoqueMinimo);
+        const estoqueMinimo = document.getElementById('estoque_minimo');
 
         // Mesma regra do Produto::situacao(), so que no navegador para mostrar a tag enquanto digita
         const situacoes = {
@@ -22,7 +21,8 @@
             }
 
             const valor = Number(quantidade.value);
-            const chave = valor <= 0 ? 'esgotado' : (valor < estoqueMinimo ? 'baixo' : 'em_estoque');
+            const minimo = Number(estoqueMinimo.value) || 0;
+            const chave = valor <= 0 ? 'esgotado' : (valor < minimo ? 'baixo' : 'em_estoque');
 
             previa.textContent = situacoes[chave].texto;
             previa.className = 'etiqueta ' + situacoes[chave].classes;
@@ -38,6 +38,7 @@
         });
 
         quantidade.addEventListener('input', atualizarPrevia);
+        estoqueMinimo.addEventListener('input', atualizarPrevia);
         atualizarPrevia();
     }
 

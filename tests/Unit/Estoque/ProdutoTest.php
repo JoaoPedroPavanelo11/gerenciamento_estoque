@@ -201,13 +201,36 @@ class ProdutoTest extends TestCase
     {
         $produto = $this->produto(10, 5);
 
-        $produto->editar('Cimento CP-II', 45.9, 2, 'Saco de 50kg');
+        $produto->editar('Cimento CP-II', 45.9, 2, 'Saco de 50kg', 5, 3);
 
         $this->assertSame('Cimento CP-II', $produto->nome());
         $this->assertSame(45.9, $produto->preco());
         $this->assertSame(2, $produto->categoriaId());
         $this->assertSame('Saco de 50kg', $produto->descricao());
         $this->assertSame(10, $produto->quantidade());
+        $this->assertSame(5, $produto->estoqueMinimo());
+        $this->assertSame(3, $produto->fornecedorId());
+    }
+
+    public function test_cada_produto_tem_o_proprio_estoque_minimo(): void
+    {
+        $parafuso = Produto::cadastrar(1, 'Parafuso', 0.5, 1, null, 80, 0.2, estoqueMinimo: 100);
+        $betoneira = Produto::cadastrar(1, 'Betoneira', 2500, 1, null, 2, 1800, estoqueMinimo: 1);
+
+        $this->assertTrue($parafuso->estoqueBaixo());
+        $this->assertFalse($betoneira->estoqueBaixo());
+    }
+
+    public function test_produto_esgotado_nao_conta_como_estoque_baixo(): void
+    {
+        $this->assertFalse($this->produto(0, 5)->estoqueBaixo());
+    }
+
+    public function test_estoque_minimo_negativo_lanca_excecao(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        Produto::cadastrar(1, 'Areia', 10, 1, null, 5, 6, estoqueMinimo: -1);
     }
 
     public function test_editar_recusa_preco_negativo(): void
@@ -216,7 +239,7 @@ class ProdutoTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $produto->editar('Cimento', -5, 2, null);
+        $produto->editar('Cimento', -5, 2, null, 10, null);
     }
 
     public function test_informar_custo_corrige_o_custo_e_tira_a_pendencia(): void

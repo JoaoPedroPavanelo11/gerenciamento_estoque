@@ -4,6 +4,8 @@ namespace App\Estoque\Dominio;
 
 class Produto
 {
+    public const ESTOQUE_MINIMO_PADRAO = 10;
+
     public function __construct(
         private ?int $id,
         private int $usuarioId,
@@ -14,9 +16,11 @@ class Produto
         private float $preco = 0.0,
         private ?string $descricao = null,
         private ?int $categoriaId = null,
+        private int $estoqueMinimo = self::ESTOQUE_MINIMO_PADRAO,
+        private ?int $fornecedorId = null,
     ) {}
 
-    public static function cadastrar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo): self
+    public static function cadastrar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo, int $estoqueMinimo = self::ESTOQUE_MINIMO_PADRAO, ?int $fornecedorId = null): self
     {
         if ($quantidade < 0) {
             throw new \InvalidArgumentException('A quantidade não pode ser negativa.');
@@ -26,9 +30,9 @@ class Produto
             throw new \InvalidArgumentException('O custo não pode ser negativo.');
         }
 
-        self::validarDados($nome, $preco);
+        self::validarDados($nome, $preco, $estoqueMinimo);
 
-        return new self(null, $usuarioId, $nome, $quantidade, $custo, false, $preco, $descricao, $categoriaId);
+        return new self(null, $usuarioId, $nome, $quantidade, $custo, false, $preco, $descricao, $categoriaId, $estoqueMinimo, $fornecedorId);
     }
 
     // Getters
@@ -72,6 +76,21 @@ class Produto
         return $this->quantidade;
     }
 
+    public function estoqueMinimo(): int
+    {
+        return $this->estoqueMinimo;
+    }
+
+    public function fornecedorId(): ?int
+    {
+        return $this->fornecedorId;
+    }
+
+    public function estoqueBaixo(): bool
+    {
+        return $this->quantidade > 0 && $this->quantidade < $this->estoqueMinimo;
+    }
+
     public function custoMedio(): float
     {
         return $this->custoMedio;
@@ -83,14 +102,16 @@ class Produto
     }
 
     // A quantidade fica de fora: o estoque só muda por movimentação
-    public function editar(string $nome, float $preco, int $categoriaId, ?string $descricao): void
+    public function editar(string $nome, float $preco, int $categoriaId, ?string $descricao, int $estoqueMinimo, ?int $fornecedorId): void
     {
-        self::validarDados($nome, $preco);
+        self::validarDados($nome, $preco, $estoqueMinimo);
 
         $this->nome = $nome;
         $this->preco = $preco;
         $this->categoriaId = $categoriaId;
         $this->descricao = $descricao;
+        $this->estoqueMinimo = $estoqueMinimo;
+        $this->fornecedorId = $fornecedorId;
     }
 
     public function informarCusto(float $custo): void
@@ -203,7 +224,7 @@ class Produto
         );
     }
 
-    private static function validarDados(string $nome, float $preco): void
+    private static function validarDados(string $nome, float $preco, int $estoqueMinimo): void
     {
         if (trim($nome) === '') {
             throw new \InvalidArgumentException('Informe o nome do produto.');
@@ -211,6 +232,10 @@ class Produto
 
         if ($preco < 0) {
             throw new \InvalidArgumentException('O preço não pode ser negativo.');
+        }
+
+        if ($estoqueMinimo < 0) {
+            throw new \InvalidArgumentException('O estoque mínimo não pode ser negativo.');
         }
     }
 }

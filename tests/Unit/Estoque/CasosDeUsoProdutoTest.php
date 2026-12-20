@@ -53,9 +53,10 @@ class CasosDeUsoProdutoTest extends TestCase
     {
         $editar = new EditarProduto($this->produtos, new TransacaoImediata);
 
-        $editar->executar(1, 'Cimento CP-II', 45.0, 2, null);
+        $editar->executar(1, 'Cimento CP-II', 45.0, 2, null, 4, null);
 
         $this->assertSame('Cimento CP-II', $this->produtos->buscar(1)->nome());
+        $this->assertSame(4, $this->produtos->buscar(1)->estoqueMinimo());
         $this->assertSame([1], $this->produtos->salvosComHistorico);
     }
 

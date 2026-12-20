@@ -48,7 +48,7 @@ class EloquentProdutoRepositorioTest extends TestCase
     {
         $produto = $this->repositorio->adicionar(Produto::cadastrar($this->usuario->id, 'Areia', 10, $this->categoriaId, null, 8, 6.5));
 
-        $produto->editar('Areia fina', 10, $this->categoriaId, null);
+        $produto->editar('Areia fina', 10, $this->categoriaId, null, 10, null);
         $this->repositorio->salvar($produto);
 
         $edicao = HistoricoProduto::where('acao', 'editado')->sole();
