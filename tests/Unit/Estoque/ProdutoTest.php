@@ -201,7 +201,7 @@ class ProdutoTest extends TestCase
     {
         $produto = $this->produto(10, 5);
 
-        $produto->editar('Cimento CP-II', 45.9, 2, 'Saco de 50kg', 5);
+        $produto->editar('Cimento CP-II', 45.9, 2, 'Saco de 50kg', 5, 3);
 
         $this->assertSame('Cimento CP-II', $produto->nome());
         $this->assertSame(45.9, $produto->preco());
@@ -209,6 +209,7 @@ class ProdutoTest extends TestCase
         $this->assertSame('Saco de 50kg', $produto->descricao());
         $this->assertSame(10, $produto->quantidade());
         $this->assertSame(5, $produto->estoqueMinimo());
+        $this->assertSame(3, $produto->fornecedorId());
     }
 
     public function test_cada_produto_tem_o_proprio_estoque_minimo(): void
@@ -238,7 +239,7 @@ class ProdutoTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
 
-        $produto->editar('Cimento', -5, 2, null, 10);
+        $produto->editar('Cimento', -5, 2, null, 10, null);
     }
 
     public function test_informar_custo_corrige_o_custo_e_tira_a_pendencia(): void

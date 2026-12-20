@@ -36,10 +36,17 @@ class ProdutoObserver
         $this->registrar($produto, 'editado', $antes, $depois);
     }
 
+    // Roda nas duas exclusões: quando vai para a lixeira e quando é apagado de vez
     public function deleted(Produto $produto): void
     {
-        // O produto ja saiu do banco, mas o objeto continua na memoria com todos os dados
-        $this->registrar($produto, 'excluido', antes: $this->campos($produto), depois: null);
+        $acao = $produto->isForceDeleting() ? 'excluido_definitivo' : 'excluido';
+
+        $this->registrar($produto, $acao, antes: $this->campos($produto), depois: null);
+    }
+
+    public function restored(Produto $produto): void
+    {
+        $this->registrar($produto, 'restaurado', antes: null, depois: $this->campos($produto));
     }
 
     private function registrar(Produto $produto, string $acao, ?array $antes, ?array $depois): void

@@ -5,11 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 use Override;
 
 #[Hidden(['password', 'remember_token', 'chave_acesso'])]
 class Usuario extends Authenticatable
 {
+    use HasApiTokens;
+
     protected $table = 'usuarios';
 
     protected $fillable = [
@@ -54,6 +57,11 @@ class Usuario extends Authenticatable
     public function relatorios(): HasMany
     {
         return $this->hasMany(Relatorio::class);
+    }
+
+    public function fornecedores(): HasMany
+    {
+        return $this->hasMany(Fornecedor::class);
     }
 
     // Gera uma chave no formato ABCDE-FGH23 (sem 0, O, 1 e I para ninguem confundir na hora de digitar)

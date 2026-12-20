@@ -10,10 +10,12 @@ use App\Models\Categoria;
 use App\Models\HistoricoProduto;
 use App\Models\Produto;
 use App\Models\Usuario;
+use App\Services\FotoDoProduto;
 use App\Services\ResumoEstoque;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 
 class ProdutoController extends Controller
 {
@@ -90,13 +92,14 @@ class ProdutoController extends Controller
             // BOM: sem ele o Excel abre os acentos errado
             fwrite($arquivo, "\u{FEFF}");
 
-            fputcsv($arquivo, ['Nome', 'Categoria', 'Descrição', 'Preço', 'Quantidade', 'Estoque mínimo', 'Situação', 'Custo médio'], ';');
+            fputcsv($arquivo, ['Nome', 'Categoria', 'Fornecedor', 'Descrição', 'Preço', 'Quantidade', 'Estoque mínimo', 'Situação', 'Custo médio'], ';');
 
             // cursor(): lê um produto por vez, sem carregar o estoque inteiro na memória
             foreach ($produtos->cursor() as $produto) {
                 fputcsv($arquivo, [
                     $produto->nome,
                     $produto->categoria?->nome ?? 'Sem categoria',
+                    $produto->fornecedor?->nome,
                     $produto->descricao,
                     number_format($produto->preco, 2, ',', ''),
                     $produto->quantidade,
@@ -110,12 +113,15 @@ class ProdutoController extends Controller
         }, $nomeArquivo, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('produtos.create', ['categorias' => Categoria::todas()]);
+        return view('produtos.create', [
+            'categorias' => Categoria::todas(),
+            'fornecedores' => $request->user()->fornecedores()->orderBy('nome')->get(),
+        ]);
     }
 
-    public function store(Request $request, CadastrarProduto $cadastrar)
+    public function store(Request $request, CadastrarProduto $cadastrar, FotoDoProduto $foto)
     {
         $dados = $this->validarProduto($request, comQuantidade: true);
 
@@ -128,7 +134,12 @@ class ProdutoController extends Controller
             quantidade: (int) $dados['quantidade'],
             custo: (float) $dados['custo_unitario'],
             estoqueMinimo: (int) ($dados['estoque_minimo'] ?? Produto::ESTOQUE_MINIMO),
+            fornecedorId: isset($dados['fornecedor_id']) ? (int) $dados['fornecedor_id'] : null,
         );
+
+        if ($request->hasFile('foto')) {
+            $foto->trocar(Produto::findOrFail($produto->id()), $request->file('foto'));
+        }
 
         if ($request->input('acao') === 'salvar_e_novo') {
             return redirect('/produtos/create')
@@ -145,10 +156,14 @@ class ProdutoController extends Controller
         // Se for de outro usuario (ou nao existir) retorna uma pagina de erro 404
         $produto = $request->user()->produtos()->findOrFail($id);
 
-        return view('produtos.edit', ['produto' => $produto, 'categorias' => Categoria::todas()]);
+        return view('produtos.edit', [
+            'produto' => $produto,
+            'categorias' => Categoria::todas(),
+            'fornecedores' => $request->user()->fornecedores()->orderBy('nome')->get(),
+        ]);
     }
 
-    public function update(Request $request, int $id, EditarProduto $editar)
+    public function update(Request $request, int $id, EditarProduto $editar, FotoDoProduto $foto)
     {
         // Busca antes de validar: se o produto nao for do usuario, nem chega a validar
         $produto = $request->user()->produtos()->findOrFail($id);
@@ -162,12 +177,19 @@ class ProdutoController extends Controller
             categoriaId: (int) $dados['categoria_id'],
             descricao: array_key_exists('descricao', $dados) ? $dados['descricao'] : $produto->descricao,
             estoqueMinimo: (int) ($dados['estoque_minimo'] ?? $produto->estoque_minimo),
+            fornecedorId: array_key_exists('fornecedor_id', $dados) ? ($dados['fornecedor_id'] ? (int) $dados['fornecedor_id'] : null) : $produto->fornecedor_id,
         );
+
+        if ($request->hasFile('foto')) {
+            $foto->trocar($produto->refresh(), $request->file('foto'));
+        } elseif ($request->boolean('remover_foto')) {
+            $foto->remover($produto->refresh());
+        }
 
         return redirect('/produtos')->with('msg', "\"{$editado->nome()}\" foi alterado com sucesso!");
     }
 
-    // Exclui o produto de vez. A confirmação ("Sim, excluir") acontece antes, no aviso da tela
+    // Manda o produto para a lixeira. A confirmação ("Sim, excluir") acontece antes, no aviso da tela
     public function destroy(Request $request, int $id, ExcluirProduto $excluir)
     {
         // Mesma regra do edit/update: so acha o produto se ele for do usuario logado
@@ -176,7 +198,7 @@ class ProdutoController extends Controller
 
         $excluir->executar($produto->id);
 
-        return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi excluído permanentemente.");
+        return redirect('/produtos')->with('msg', "\"{$produto->nome}\" foi para a lixeira.");
     }
 
     // Produto antigo que entrou com custo 0: o dono informa o custo real das unidades em estoque
@@ -218,6 +240,9 @@ class ProdutoController extends Controller
             'preco' => 'required|numeric|min:0',
             'descricao' => 'nullable|string',
             'estoque_minimo' => 'nullable|integer|min:0|max:1000000',
+            // Só aceita fornecedor do próprio usuário
+            'fornecedor_id' => ['nullable', 'integer', Rule::exists('fornecedores', 'id')->where('usuario_id', $request->user()->id)],
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ];
 
         if ($comQuantidade) {
@@ -251,6 +276,13 @@ class ProdutoController extends Controller
                 'estoque_minimo.integer' => 'O estoque mínimo precisa ser um número inteiro.',
                 'estoque_minimo.min' => 'O estoque mínimo não pode ser negativo.',
                 'estoque_minimo.max' => 'O estoque mínimo pode ser no máximo 1.000.000.',
+
+                'fornecedor_id.integer' => 'Escolha um fornecedor da lista.',
+                'fornecedor_id.exists' => 'Escolha um fornecedor da lista.',
+
+                'foto.image' => 'A foto precisa ser uma imagem.',
+                'foto.mimes' => 'A foto precisa ser JPG, PNG ou WEBP.',
+                'foto.max' => 'A foto pode ter no máximo 2 MB.',
             ]
         );
     }
@@ -316,7 +348,7 @@ class ProdutoController extends Controller
 
     private function produtosFiltrados(Usuario $dono, array $filtros): HasMany
     {
-        $query = $dono->produtos()->with('categoria');
+        $query = $dono->produtos()->with(['categoria', 'fornecedor']);
 
         if ($filtros['busca'] !== '') {
             // Deixa os dois lados em minusculo, assim "ARROZ", "arroz" e "Arroz" acham o mesmo produto

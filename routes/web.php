@@ -3,7 +3,9 @@
 use App\Http\Controllers\AssistenteController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
+use App\Http\Controllers\FornecedorController;
 use App\Http\Controllers\HistoricoController;
+use App\Http\Controllers\LixeiraController;
 use App\Http\Controllers\MovimentacaoController;
 use App\Http\Controllers\ProdutoController;
 use App\Http\Controllers\RelatorioController;
@@ -32,6 +34,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
 
+    Route::get('/produtos/lixeira', [LixeiraController::class, 'index']);
+    Route::put('/produtos/lixeira/{id}/restaurar', [LixeiraController::class, 'restaurar'])->whereNumber('id');
+    Route::delete('/produtos/lixeira/{id}', [LixeiraController::class, 'excluir'])->whereNumber('id');
+
     // Produtos antigos que ainda estão sem categoria
     Route::get('/produtos/categorias', [CategoriaController::class, 'organizar']);
     Route::put('/produtos/categorias', [CategoriaController::class, 'salvar']);
@@ -53,6 +59,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'index'])->whereNumber('id');
     Route::post('/produtos/{id}/movimentacoes', [MovimentacaoController::class, 'store'])->whereNumber('id');
     Route::put('/produtos/{id}/custo', [ProdutoController::class, 'informarCusto'])->whereNumber('id');
+
+    Route::get('/fornecedores', [FornecedorController::class, 'index']);
+    Route::get('/fornecedores/create', [FornecedorController::class, 'create']);
+    Route::post('/fornecedores', [FornecedorController::class, 'store']);
+    Route::get('/fornecedores/{id}/edit', [FornecedorController::class, 'edit'])->whereNumber('id');
+    Route::put('/fornecedores/{id}', [FornecedorController::class, 'update'])->whereNumber('id');
+    Route::delete('/fornecedores/{id}', [FornecedorController::class, 'destroy'])->whereNumber('id');
 
     // Assistente da lateral: propõe a ação e só altera o estoque depois do Confirmar
     Route::get('/assistente/opcoes', [AssistenteController::class, 'opcoes']);
