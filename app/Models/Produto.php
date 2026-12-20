@@ -6,13 +6,21 @@ use App\Observers\ProdutoObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 // Todo cadastro, edição e exclusão de produto passa pelo ProdutoObserver, que grava o historico
 #[ObservedBy(ProdutoObserver::class)]
 class Produto extends Model
 {
+    use Prunable, SoftDeletes;
+
+    // Depois desse tempo na lixeira o produto é apagado de vez (php artisan model:prune, agendado em routes/console.php)
+    public const DIAS_NA_LIXEIRA = 30;
+
     protected $table = 'produtos';
 
     protected $fillable = [
@@ -38,6 +46,26 @@ class Produto extends Model
 
     // Valor sugerido no cadastro. Cada produto pode ter o seu (coluna estoque_minimo)
     public const ESTOQUE_MINIMO = 10;
+
+    protected static function booted(): void
+    {
+        // Na lixeira a foto continua guardada, para o produto voltar inteiro se for restaurado
+        static::forceDeleted(function (Produto $produto) {
+            if ($produto->foto) {
+                Storage::disk('public')->delete($produto->foto);
+            }
+        });
+    }
+
+    public function prunable(): Builder
+    {
+        return static::onlyTrashed()->where('deleted_at', '<=', now()->subDays(self::DIAS_NA_LIXEIRA));
+    }
+
+    public function diasParaSairDaLixeira(): int
+    {
+        return max(0, (int) ceil(now()->diffInDays($this->deleted_at->copy()->addDays(self::DIAS_NA_LIXEIRA))));
+    }
 
     public function usuario(): BelongsTo
     {

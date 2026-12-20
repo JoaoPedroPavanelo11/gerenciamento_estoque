@@ -29,7 +29,7 @@ class FotoDoProduto
         $produto->save();
     }
 
-    public function apagarArquivo(?string $caminho): void
+    private function apagarArquivo(?string $caminho): void
     {
         if ($caminho) {
             Storage::disk('public')->delete($caminho);

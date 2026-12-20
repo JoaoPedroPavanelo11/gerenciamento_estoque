@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\FornecedorController;
 use App\Http\Controllers\HistoricoController;
+use App\Http\Controllers\LixeiraController;
 use App\Http\Controllers\MovimentacaoController;
 use App\Http\Controllers\ProdutoController;
 use App\Http\Controllers\RelatorioController;
@@ -32,6 +33,10 @@ Route::middleware('auth')->group(function () {
     // Historico do proprio estoque (so o dono ve, quem entra pela chave nao tem acesso)
     Route::get('/produtos/historico', [HistoricoController::class, 'index']);
     Route::post('/produtos', [ProdutoController::class, 'store']);
+
+    Route::get('/produtos/lixeira', [LixeiraController::class, 'index']);
+    Route::put('/produtos/lixeira/{id}/restaurar', [LixeiraController::class, 'restaurar'])->whereNumber('id');
+    Route::delete('/produtos/lixeira/{id}', [LixeiraController::class, 'excluir'])->whereNumber('id');
 
     // Produtos antigos que ainda estão sem categoria
     Route::get('/produtos/categorias', [CategoriaController::class, 'organizar']);

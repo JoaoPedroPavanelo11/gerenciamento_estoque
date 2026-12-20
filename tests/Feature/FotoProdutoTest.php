@@ -94,12 +94,14 @@ class FotoProdutoTest extends TestCase
         Storage::disk('public')->assertMissing($foto);
     }
 
-    public function test_excluir_o_produto_apaga_a_foto(): void
+    public function test_foto_continua_na_lixeira_e_some_quando_apaga_de_vez(): void
     {
         $produto = $this->cadastrarComFoto();
 
         $this->delete("/produtos/{$produto->id}");
+        Storage::disk('public')->assertExists($produto->foto);
 
+        $this->delete("/produtos/lixeira/{$produto->id}");
         Storage::disk('public')->assertMissing($produto->foto);
     }
 

@@ -10,6 +10,8 @@
         'cadastrado' => ['Cadastrado', 'etiqueta-ok'],
         'editado' => ['Editado', 'etiqueta-marca'],
         'excluido' => ['Excluído', 'etiqueta-esgotado'],
+        'restaurado' => ['Restaurado', 'etiqueta-ok'],
+        'excluido_definitivo' => ['Excluído de vez', 'etiqueta-esgotado'],
     ];
 @endphp
 
@@ -62,8 +64,8 @@
                             </tbody>
                         </table>
                     @else
-                        {{-- Cadastro mostra como o produto foi criado; exclusão mostra como ele estava ao ser apagado --}}
-                        @php($dados = $registro->acao === 'cadastrado' ? $registro->depois : $registro->antes)
+                        {{-- Cadastro e restauração mostram como o produto ficou; exclusão mostra como ele estava --}}
+                        @php($dados = $registro->depois ?? $registro->antes)
 
                         <dl class="mt-4 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
                             @foreach (HistoricoProduto::CAMPOS as $campo => $rotulo)
