@@ -31,6 +31,8 @@ class SeederTest extends TestCase
         $this->assertSame(0, $demo->produtos()->where('custo_medio', 0)->count());
         $this->assertTrue($demo->movimentacoes()->where('motivo', 'venda')->exists());
         $this->assertTrue($demo->historicoProdutos()->exists());
+        $this->assertSame(2, $demo->fornecedores()->count());
+        $this->assertSame(0, $demo->produtos()->whereNull('fornecedor_id')->count());
     }
 
     public function test_rodar_de_novo_nao_duplica_nada(): void
@@ -40,5 +42,6 @@ class SeederTest extends TestCase
 
         $this->assertSame(1, Usuario::count());
         $this->assertSame(12, Usuario::firstOrFail()->produtos()->count());
+        $this->assertSame(2, Usuario::firstOrFail()->fornecedores()->count());
     }
 }

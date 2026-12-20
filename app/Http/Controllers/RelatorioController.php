@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GerarRelatorioPdf;
 use App\Models\HistoricoProduto;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DocumentoPdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class RelatorioController extends Controller
@@ -27,6 +27,7 @@ class RelatorioController extends Controller
             'selecionados' => $selecionados,
             'idsSelecionados' => $selecionados->pluck('id')->all(),
             'totalUnidades' => $selecionados->sum('quantidade'),
+            'relatorios' => $request->user()->relatorios()->latest('id')->limit(5)->get(),
         ]);
     }
 
@@ -87,37 +88,34 @@ class RelatorioController extends Controller
             return back()->withErrors(['relatorio' => 'Adicione pelo menos um produto com estoque antes de gerar o PDF.']);
         }
 
-        $emissao = now(HistoricoProduto::FUSO);
-
-        $nomeArquivo = Str::slug($dados['nome_arquivo'] ?? '') ?: 'relatorio-estoque-'.$emissao->format('d-m-Y');
-
-        $pdf = Pdf::loadView('relatorio.pdf', [
-            'produtos' => $produtos,
-            'totalProdutos' => $produtos->count(),
-            'totalUnidades' => $produtos->sum('quantidade'),
-            'emissao' => $emissao->locale('pt_BR'),
+        $relatorio = $request->user()->relatorios()->create([
+            'nome_arquivo' => Str::slug($dados['nome_arquivo'] ?? '') ?: 'relatorio-estoque-'.now(HistoricoProduto::FUSO)->format('d-m-Y'),
             'titulo' => $dados['titulo'] ?? 'Relatório de Estoque',
             'cliente' => $dados['cliente'] ?? null,
             'observacao' => $dados['observacao'] ?? null,
-            'empresa' => $request->user()->nome,
-        ])->setPaper('a4');
+            'itens' => $produtos->pluck('id')->all(),
+        ]);
 
-        $this->numerarPaginas($pdf);
+        GerarRelatorioPdf::dispatch($relatorio);
 
-        return $pdf->download($nomeArquivo.'.pdf');
+        return back()->with('msg', 'Seu PDF está sendo gerado. Ele aparece em "Relatórios gerados" assim que ficar pronto.');
     }
 
-    // "Página X de Y" no canto inferior direito. Só dá para saber o total de páginas depois de montar o PDF
-    private function numerarPaginas(DocumentoPdf $pdf): void
+    public function baixar(Request $request, int $id)
     {
-        $pdf->render();
+        $relatorio = $request->user()->relatorios()->findOrFail($id);
 
-        $canvas = $pdf->getCanvas();
-        $fonte = $pdf->getDomPDF()->getFontMetrics()->getFont('DejaVu Sans');
-        $texto = 'Página {PAGE_NUM} de {PAGE_COUNT}';
-        $largura = $pdf->getDomPDF()->getFontMetrics()->getTextWidth('Página 0 de 0', $fonte, 6);
+        abort_unless($relatorio->estaPronto() && Storage::exists($relatorio->caminho), 404);
 
-        $canvas->page_text($canvas->get_width() - 42 - $largura, $canvas->get_height() - 26, $texto, $fonte, 6, [0.6, 0.6, 0.6]);
+        return Storage::download($relatorio->caminho, $relatorio->nome_arquivo.'.pdf');
+    }
+
+    // A tela pergunta de tempos em tempos se o PDF já ficou pronto
+    public function status(Request $request, int $id)
+    {
+        $relatorio = $request->user()->relatorios()->findOrFail($id);
+
+        return response()->json(['status' => $relatorio->status]);
     }
 
     private function ids(Request $request): array

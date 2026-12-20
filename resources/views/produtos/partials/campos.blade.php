@@ -29,6 +29,22 @@
     @enderror
 </div>
 
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="fornecedor_id" class="rotulo">Fornecedor</label>
+        <a href="/fornecedores/create" class="link text-xs">+ novo fornecedor</a>
+    </div>
+    <select id="fornecedor_id" name="fornecedor_id" @class(['campo', 'campo-erro' => $errors->has('fornecedor_id')])>
+        <option value="">Sem fornecedor</option>
+        @foreach ($fornecedores as $fornecedor)
+            <option value="{{ $fornecedor->id }}" @selected(old('fornecedor_id', $produto?->fornecedor_id) == $fornecedor->id)>{{ $fornecedor->nome }}</option>
+        @endforeach
+    </select>
+    @error('fornecedor_id')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
 <!-- Descrição -->
 <div class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between">
@@ -38,6 +54,29 @@
     <textarea id="descricao" name="descricao" rows="3" placeholder="Marca, tamanho, cor, observações..."
         @class(['campo resize-none', 'campo-erro' => $errors->has('descricao')])>{{ old('descricao', $produto?->descricao) }}</textarea>
     @error('descricao')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="foto" class="rotulo">Foto</label>
+        <span class="text-xs text-suave">JPG, PNG ou WEBP até 2 MB</span>
+    </div>
+
+    @if ($produto?->foto)
+        <div class="flex items-center gap-4">
+            <img src="{{ Storage::url($produto->foto) }}" alt="Foto atual de {{ $produto->nome }}" class="size-20 rounded-xl border border-linha object-cover">
+            <label class="flex items-center gap-2 text-sm text-suave">
+                <input type="checkbox" name="remover_foto" value="1" class="size-4 accent-[var(--c-esgotado)]">
+                Remover foto
+            </label>
+        </div>
+    @endif
+
+    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp"
+        @class(['campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-fundo file:px-4 file:py-1.5 file:text-sm', 'campo-erro' => $errors->has('foto')])>
+    @error('foto')
         <p class="texto-erro">{{ $message }}</p>
     @enderror
 </div>
@@ -86,7 +125,7 @@
                 <button type="button" data-passo="-1" aria-label="Diminuir quantidade"
                     class="min-h-11 px-4 text-lg text-suave transition hover:bg-fundo hover:text-tinta active:scale-95">&minus;</button>
                 <input type="number" id="quantidade" name="quantidade" value="{{ old('quantidade', $produto?->quantidade ?? 0) }}" min="0" step="1" required
-                    inputmode="numeric" data-estoque-minimo="{{ \App\Models\Produto::ESTOQUE_MINIMO }}"
+                    inputmode="numeric"
                     class="w-full min-w-0 border-x border-linha bg-transparent text-center text-sm focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none">
                 <button type="button" data-passo="1" aria-label="Aumentar quantidade"
                     class="min-h-11 px-4 text-lg text-suave transition hover:bg-fundo hover:text-tinta active:scale-95">+</button>
@@ -112,4 +151,17 @@
             @enderror
         </div>
     @endif
+
+    <div class="flex flex-col gap-1.5">
+        <div class="flex items-baseline justify-between">
+            <label for="estoque_minimo" class="rotulo">Estoque mínimo *</label>
+            <span class="text-xs text-suave">abaixo disso avisa</span>
+        </div>
+        <input type="number" id="estoque_minimo" name="estoque_minimo" min="0" step="1" required inputmode="numeric"
+            value="{{ old('estoque_minimo', $produto?->estoque_minimo ?? \App\Models\Produto::ESTOQUE_MINIMO) }}"
+            @class(['campo', 'campo-erro' => $errors->has('estoque_minimo')])>
+        @error('estoque_minimo')
+            <p class="texto-erro">{{ $message }}</p>
+        @enderror
+    </div>
 </div>

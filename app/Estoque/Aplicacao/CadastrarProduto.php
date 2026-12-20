@@ -15,11 +15,11 @@ final class CadastrarProduto
         private Transacao $transacao,
     ) {}
 
-    public function executar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo): Produto
+    public function executar(int $usuarioId, string $nome, float $preco, int $categoriaId, ?string $descricao, int $quantidade, float $custo, int $estoqueMinimo = Produto::ESTOQUE_MINIMO_PADRAO, ?int $fornecedorId = null): Produto
     {
-        return $this->transacao->executar(function () use ($usuarioId, $nome, $preco, $categoriaId, $descricao, $quantidade, $custo) {
+        return $this->transacao->executar(function () use ($usuarioId, $nome, $preco, $categoriaId, $descricao, $quantidade, $custo, $estoqueMinimo, $fornecedorId) {
             $produto = $this->produtos->adicionar(
-                Produto::cadastrar($usuarioId, $nome, $preco, $categoriaId, $descricao, $quantidade, $custo)
+                Produto::cadastrar($usuarioId, $nome, $preco, $categoriaId, $descricao, $quantidade, $custo, $estoqueMinimo, $fornecedorId)
             );
 
             if ($produto->quantidade() > 0) {

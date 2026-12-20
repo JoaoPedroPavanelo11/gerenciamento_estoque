@@ -17,7 +17,7 @@
 
         <!-- Formulario HTML so envia GET ou POST. O @method('PUT') manda um campo escondido "_method"
              e o Laravel trata a requisição como PUT, caindo na rota PUT /produtos/{id} -->
-        <form action="/produtos/{{ $produto->id }}" method="POST" class="cartao flex flex-col gap-6 !p-6 sm:!p-8">
+        <form action="/produtos/{{ $produto->id }}" method="POST" enctype="multipart/form-data" class="cartao flex flex-col gap-6 !p-6 sm:!p-8">
             @csrf
             @method('PUT')
 

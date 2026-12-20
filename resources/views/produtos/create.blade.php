@@ -19,7 +19,7 @@
             </p>
         @endif
 
-        <form action="/produtos" method="POST" class="cartao flex flex-col gap-6 !p-6 sm:!p-8">
+        <form action="/produtos" method="POST" enctype="multipart/form-data" class="cartao flex flex-col gap-6 !p-6 sm:!p-8">
             @csrf
 
             <!-- Campos compartilhados com a edição. No cadastro ainda nao existe produto, por isso null -->
