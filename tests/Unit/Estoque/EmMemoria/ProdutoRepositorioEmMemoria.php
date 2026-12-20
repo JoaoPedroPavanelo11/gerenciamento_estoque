@@ -47,6 +47,7 @@ class ProdutoRepositorioEmMemoria implements ProdutoRepositorio
             $produto->descricao(),
             $produto->categoriaId(),
             $produto->estoqueMinimo(),
+            $produto->fornecedorId(),
         );
 
         $this->produtos[$salvo->id()] = clone $salvo;

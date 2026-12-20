@@ -32,6 +32,10 @@ class ProdutoSeeder extends Seeder
         $categorias = Categoria::pluck('id', 'slug');
         $cadastrados = [];
 
+        $informatica = $dono->fornecedores()->create(['nome' => 'Distribuidora InfoTech', 'cnpj' => '12345678000190', 'telefone' => '(14) 3222-1000', 'email' => 'vendas@infotech.test']);
+        $atacado = $dono->fornecedores()->create(['nome' => 'Atacado Central', 'telefone' => '(14) 3333-2000']);
+        $fornecedorDaCategoria = ['eletronicos' => $informatica->id, 'moveis' => $informatica->id];
+
         foreach ($produtos as $dados) {
             $cadastrados[$dados['nome']] = $cadastrar->executar(
                 usuarioId: $dono->id,
@@ -41,6 +45,7 @@ class ProdutoSeeder extends Seeder
                 descricao: $dados['descricao'],
                 quantidade: $dados['quantidade'],
                 custo: $dados['custo'],
+                fornecedorId: $fornecedorDaCategoria[$dados['categoria']] ?? $atacado->id,
             );
         }
 

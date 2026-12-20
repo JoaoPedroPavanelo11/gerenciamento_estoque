@@ -29,6 +29,22 @@
     @enderror
 </div>
 
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="fornecedor_id" class="rotulo">Fornecedor</label>
+        <a href="/fornecedores/create" class="link text-xs">+ novo fornecedor</a>
+    </div>
+    <select id="fornecedor_id" name="fornecedor_id" @class(['campo', 'campo-erro' => $errors->has('fornecedor_id')])>
+        <option value="">Sem fornecedor</option>
+        @foreach ($fornecedores as $fornecedor)
+            <option value="{{ $fornecedor->id }}" @selected(old('fornecedor_id', $produto?->fornecedor_id) == $fornecedor->id)>{{ $fornecedor->nome }}</option>
+        @endforeach
+    </select>
+    @error('fornecedor_id')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
 <!-- Descrição -->
 <div class="flex flex-col gap-1.5">
     <div class="flex items-baseline justify-between">
@@ -38,6 +54,29 @@
     <textarea id="descricao" name="descricao" rows="3" placeholder="Marca, tamanho, cor, observações..."
         @class(['campo resize-none', 'campo-erro' => $errors->has('descricao')])>{{ old('descricao', $produto?->descricao) }}</textarea>
     @error('descricao')
+        <p class="texto-erro">{{ $message }}</p>
+    @enderror
+</div>
+
+<div class="flex flex-col gap-1.5">
+    <div class="flex items-baseline justify-between">
+        <label for="foto" class="rotulo">Foto</label>
+        <span class="text-xs text-suave">JPG, PNG ou WEBP até 2 MB</span>
+    </div>
+
+    @if ($produto?->foto)
+        <div class="flex items-center gap-4">
+            <img src="{{ Storage::url($produto->foto) }}" alt="Foto atual de {{ $produto->nome }}" class="size-20 rounded-xl border border-linha object-cover">
+            <label class="flex items-center gap-2 text-sm text-suave">
+                <input type="checkbox" name="remover_foto" value="1" class="size-4 accent-[var(--c-esgotado)]">
+                Remover foto
+            </label>
+        </div>
+    @endif
+
+    <input type="file" id="foto" name="foto" accept="image/jpeg,image/png,image/webp"
+        @class(['campo text-sm file:mr-3 file:rounded-full file:border-0 file:bg-fundo file:px-4 file:py-1.5 file:text-sm', 'campo-erro' => $errors->has('foto')])>
+    @error('foto')
         <p class="texto-erro">{{ $message }}</p>
     @enderror
 </div>
