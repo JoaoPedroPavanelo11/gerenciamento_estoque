@@ -12,6 +12,7 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 
 - **Conta por empresa:** cada usuário vê e mexe só no próprio estoque.
 - **E-mail de boas-vindas:** quem cria uma conta recebe um agradecimento no e-mail cadastrado.
+- **Aviso de reposição:** todo dia às 8h, quem tem produto abaixo do estoque mínimo recebe um e-mail com a lista.
 - **Produtos:** cadastro, edição e exclusão, com categoria obrigatória, busca e filtros por situação, categoria e preço.
 - **Lixeira:** produto excluído fica 30 dias na lixeira, de onde dá para restaurar ou apagar de vez. Depois disso ele some sozinho.
 - **Foto do produto:** upload opcional (JPG, PNG ou WEBP até 2 MB), que aparece no card. Trocar a foto apaga a antiga, e a foto sai do disco quando o produto é apagado de vez da lixeira.
@@ -24,8 +25,9 @@ Comecei como um CRUD simples para aprender Laravel e fui acrescentando o que uma
 - **Assistente:** um painel na lateral do estoque. Você escolhe a ação (entrada, saída, ajuste, cadastro ou exclusão), responde uma pergunta por vez e vê o resumo. O estoque só muda depois que você clica em Confirmar.
 - **Exportar CSV:** baixa a lista de produtos do jeito que está filtrada na tela, pronta para abrir no Excel.
 - **Relatório em PDF:** você escolhe os produtos e o PDF é gerado em segundo plano, pela fila. Quando fica pronto, aparece o botão de baixar.
+- **API REST:** login por token (Sanctum), consulta de produtos e registro de entradas e saídas, para um app ou outro sistema usar o estoque.
 - **Chave de acesso:** outra empresa pode consultar o seu estoque com uma chave, que você troca quando quiser.
-- Tema claro e escuro.
+- Tema claro e escuro, e layout que funciona no celular (o menu e os filtros ficam atrás do botão Menu).
 
 ## Tecnologias
 
@@ -91,6 +93,40 @@ Alguns cuidados:
 
 **Trade-off:** agora o sistema depende de um worker rodando. Sem ele, o PDF fica pendente para sempre. Usei a fila `database` porque não precisa instalar nada; com mais volume, o Redis seria o próximo passo.
 
+## API
+
+A API usa token do Laravel Sanctum. Primeiro pegue um token com o e-mail e a senha da conta:
+
+```bash
+curl -X POST http://localhost:8000/api/login \
+  -H "Accept: application/json" \
+  -d "email=demo@estoque.test" -d "password=senha12345" -d "dispositivo=meu-notebook"
+# {"token":"1|abc..."}
+```
+
+Depois mande o token no cabeçalho `Authorization` em todas as chamadas:
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/produtos` | Lista os produtos, 20 por página. Aceita `?busca=` e `?estoque_baixo=1` |
+| GET | `/api/produtos/{id}` | Mostra um produto |
+| POST | `/api/produtos/{id}/movimentacoes` | Registra entrada ou saída (`tipo`, `quantidade`, `motivo`, `valor_unitario`) |
+| POST | `/api/logout` | Apaga o token usado |
+
+```bash
+curl -X POST http://localhost:8000/api/produtos/1/movimentacoes \
+  -H "Accept: application/json" -H "Authorization: Bearer 1|abc..." \
+  -d "tipo=saida" -d "quantidade=2" -d "motivo=venda" -d "valor_unitario=59.90"
+# {"produto_id":1,"tipo":"saida","motivo":"venda","quantidade":2,"saldo_anterior":73,"saldo_atual":71}
+```
+
+Alguns cuidados que tomei:
+
+- A movimentação usa os mesmos casos de uso da tela (`RegistrarEntrada` e `RegistrarSaida`). Venda maior que o saldo volta 422 com a mensagem do domínio, igual ao formulário.
+- O `ProdutoResource` escolhe o que sai no JSON. O custo médio fica de fora.
+- Produto de outra empresa responde 404, e não 403, para não confirmar que aquele id existe.
+- O login aceita 5 tentativas por minuto e o resto da API 60 requisições por minuto.
+
 ## Como rodar
 
 Você vai precisar de PHP 8.3+, Composer e Node 22+.
@@ -111,7 +147,7 @@ Abra http://localhost:8000 e entre com a conta de demonstração:
 
 ### Tarefas agendadas
 
-A limpeza da lixeira roda uma vez por dia pelo agendador do Laravel. Em desenvolvimento, deixe rodando num terminal:
+A limpeza da lixeira e o e-mail de reposição (8h, horário de Brasília) rodam pelo agendador do Laravel. Para mandar o aviso na hora, sem esperar: `php artisan estoque:avisar-estoque-baixo`. Em desenvolvimento, deixe rodando num terminal:
 
 ```bash
 php artisan schedule:work

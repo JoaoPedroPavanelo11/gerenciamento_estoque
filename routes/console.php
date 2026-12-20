@@ -10,3 +10,5 @@ Artisan::command('inspire', function () {
 
 // Apaga de vez os produtos que estão há mais de 30 dias na lixeira
 Schedule::command('model:prune')->daily();
+
+Schedule::command('estoque:avisar-estoque-baixo')->dailyAt('08:00')->timezone('America/Sao_Paulo');
